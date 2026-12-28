@@ -1,6 +1,7 @@
 import readline from "node:readline";
 import { z } from "zod";
 import { hashPassword } from "@/lib/auth/password";
+import { loadLocalEnv } from "@/lib/db/load-env";
 import { connectToDatabase, disconnectFromDatabase } from "@/lib/db/mongoose";
 import { SystemSetupLockModel } from "@/models/SystemSetupLock";
 import { UserModel } from "@/models/User";
@@ -154,6 +155,7 @@ function promptHiddenPassword(query: string): Promise<string> {
 }
 
 async function runCli() {
+  loadLocalEnv();
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,

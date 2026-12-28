@@ -1,6 +1,7 @@
 import { authors as demoAuthors } from "@/data/authors";
 import { categories as demoCategories } from "@/data/categories";
 import { getArticlesByLocale } from "@/data/news";
+import { loadLocalEnv } from "@/lib/db/load-env";
 import { connectToDatabase, disconnectFromDatabase } from "@/lib/db/mongoose";
 import { categoryOrder } from "@/lib/i18n/config";
 import { AuthorModel } from "@/models/Author";
@@ -142,6 +143,7 @@ export async function seedDemonstrationContent() {
 }
 
 if (require.main === module) {
+  loadLocalEnv();
   seedDemonstrationContent()
     .then((result) => {
       console.log("[Newsora Seed]", result);

@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import mongoose from "mongoose";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -68,7 +71,8 @@ vi.mock("@/models/News", () => ({
 import { GET as cronPublishGet } from "@/app/api/cron/publish-scheduled/route";
 import robots from "@/app/robots";
 import { provisionInitialSuperAdmin } from "@/lib/auth/create-admin";
-import { validateProductionEnv } from "@/lib/db/env";
+import { getMongoUri, validateProductionEnv } from "@/lib/db/env";
+import { loadLocalEnv } from "@/lib/db/load-env";
 import { canTransitionArticleStatus } from "@/lib/permissions/rbac";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import {
@@ -203,5 +207,39 @@ describe("Phase 6 Production Readiness", () => {
     expect(robotsConfig.sitemap).toContain("/sitemap.xml");
     expect(canTransitionArticleStatus("APPROVED", "schedule")).toBe(true);
     expect(canTransitionArticleStatus("DRAFT", "schedule")).toBe(false);
+  });
+
+  it("loads .env.local and .env without overwriting existing process.env values", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "newsora-env-"));
+    fs.writeFileSync(
+      path.join(tmpDir, ".env"),
+      'TEST_MONGO_A="from-env"\nTEST_MONGO_B=from-env\n',
+    );
+    fs.writeFileSync(
+      path.join(tmpDir, ".env.local"),
+      "TEST_MONGO_A=from-env-local\n",
+    );
+
+    const prevA = process.env.TEST_MONGO_A;
+    const prevB = process.env.TEST_MONGO_B;
+    const prevMongo = process.env.MONGODB_URI;
+    delete process.env.TEST_MONGO_A;
+    process.env.TEST_MONGO_B = "already-exported";
+    delete process.env.MONGODB_URI;
+
+    try {
+      const loaded = loadLocalEnv(tmpDir);
+      expect(loaded).toEqual([".env.local", ".env"]);
+      expect(process.env.TEST_MONGO_A).toBe("from-env-local");
+      expect(process.env.TEST_MONGO_B).toBe("already-exported");
+      expect(() => getMongoUri()).toThrow(/MONGODB_URI/);
+    } finally {
+      if (prevA !== undefined) process.env.TEST_MONGO_A = prevA;
+      else delete process.env.TEST_MONGO_A;
+      if (prevB !== undefined) process.env.TEST_MONGO_B = prevB;
+      else delete process.env.TEST_MONGO_B;
+      if (prevMongo !== undefined) process.env.MONGODB_URI = prevMongo;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });
