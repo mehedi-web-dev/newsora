@@ -10,16 +10,55 @@ export type CategorySlug =
   | "entertainment"
   | "lifestyle";
 
+export type ArticleBlock =
+  | { type: "paragraph"; text: string }
+  | { type: "heading"; level: 2 | 3; id: string; text: string }
+  | { type: "blockquote"; quote: string; attribution?: string }
+  | { type: "list"; ordered?: boolean; items: string[] }
+  | { type: "image"; src: string; alt: string; caption: string };
+
+export interface ArticleHeading {
+  id: string;
+  text: string;
+  level: 2 | 3;
+}
+
+export interface AuthorProfile {
+  slug: string;
+  name: Record<Locale, string>;
+  role: Record<Locale, string>;
+  bio: Record<Locale, string>;
+  initials: string;
+  social?: {
+    x?: string;
+    email?: string;
+  };
+  isDemo: true;
+}
+
+export interface CategoryInfo {
+  slug: CategorySlug;
+  title: Record<Locale, string>;
+  description: Record<Locale, string>;
+  related: CategorySlug[];
+}
+
 export interface NewsArticle {
   id: string;
+  translationKey: string;
   slug: string;
   category: CategorySlug;
   title: string;
   excerpt: string;
   content: string[];
+  blocks?: ArticleBlock[];
+  tags: string[];
+  authorSlug: string;
   author: string;
   authorRole: string;
   publishedAt: string;
+  publishedIso: string;
+  updatedAt?: string;
   readTime: string;
   image: string;
   imageAlt: string;
@@ -33,6 +72,11 @@ export interface NavigationItem {
   key: "home" | CategorySlug;
   label: string;
   href: string;
+}
+
+export interface BreadcrumbItem {
+  label: string;
+  href?: string;
 }
 
 export interface Dictionary {
@@ -83,11 +127,50 @@ export interface Dictionary {
   article: {
     backToHome: string;
     publishedLabel: string;
+    updatedLabel: string;
     byLabel: string;
     shareLabel: string;
+    copyLinkLabel: string;
+    copiedLabel: string;
     saveLabel: string;
+    savedLabel: string;
+    tocTitle: string;
+    backToTop: string;
+    previousArticle: string;
+    nextArticle: string;
+    aboutAuthor: string;
+    viewAuthorProfile: string;
+    tagsLabel: string;
     demoNotice: string;
     relatedHeading: string;
+  };
+  categoryPage: {
+    articlesCountSuffix: string;
+    featuredInCategory: string;
+    moreInCategory: string;
+    loadMore: string;
+    relatedCategories: string;
+    emptyTitle: string;
+    emptyDescription: string;
+  };
+  searchPage: {
+    title: string;
+    subtitle: string;
+    placeholder: string;
+    submit: string;
+    clear: string;
+    resultsFor: string;
+    resultsCountSuffix: string;
+    promptTitle: string;
+    promptDescription: string;
+    emptyTitle: string;
+    emptyDescription: string;
+  };
+  authorPage: {
+    demoBadge: string;
+    publishedArticlesLabel: string;
+    articlesHeading: string;
+    noArticles: string;
   };
   footer: {
     sectionsTitle: string;

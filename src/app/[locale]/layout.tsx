@@ -44,12 +44,27 @@ export async function generateMetadata({
   }
 
   const dict = getDictionary(locale);
+  const otherLocale = locale === "bn" ? "en" : "bn";
   return {
+    metadataBase: new URL("https://newsora.example"),
     title: {
       default: `${dict.brand.name} — ${dict.brand.tagline}`,
       template: `%s | ${dict.brand.name}`,
     },
     description: dict.brand.description,
+    alternates: {
+      canonical: `/${locale}`,
+      languages: {
+        [locale]: `/${locale}`,
+        [otherLocale]: `/${otherLocale}`,
+      },
+    },
+    openGraph: {
+      type: "website",
+      siteName: dict.brand.name,
+      title: `${dict.brand.name} — ${dict.brand.tagline}`,
+      description: dict.brand.description,
+    },
   };
 }
 

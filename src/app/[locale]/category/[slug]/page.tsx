@@ -1,0 +1,184 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { CategoryArticleList } from "@/components/category/CategoryArticleList";
+import { Breadcrumb } from "@/components/layout/Breadcrumb";
+import { NewsCard } from "@/components/news/NewsCard";
+import { SectionHeading } from "@/components/news/SectionHeading";
+import { TrendingNews } from "@/components/news/TrendingNews";
+import { getCategoryInfo, isValidCategory } from "@/data/categories";
+import { getArticlesByCategory } from "@/data/news";
+import { categoryOrder, isValidLocale, locales } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+
+export function generateStaticParams() {
+  return locales.flatMap((locale) =>
+    categoryOrder.map((slug) => ({
+      locale,
+      slug,
+    })),
+  );
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+  if (!isValidLocale(locale) || !isValidCategory(slug)) {
+    return { title: "Newsora" };
+  }
+
+  const category = getCategoryInfo(slug);
+  const otherLocale = locale === "bn" ? "en" : "bn";
+
+  return {
+    title: category.title[locale],
+    description: category.description[locale],
+    alternates: {
+      canonical: `/${locale}/category/${slug}`,
+      languages: {
+        [locale]: `/${locale}/category/${slug}`,
+        [otherLocale]: `/${otherLocale}/category/${slug}`,
+      },
+    },
+    openGraph: {
+      type: "website",
+      title: `${category.title[locale]} | Newsora`,
+      description: category.description[locale],
+    },
+  };
+}
+
+export default async function CategoryArchivePage({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}) {
+  const { locale, slug } = await params;
+
+  if (!isValidLocale(locale) || !isValidCategory(slug)) {
+    notFound();
+  }
+
+  const dict = getDictionary(locale);
+  const category = getCategoryInfo(slug);
+  const articles = getArticlesByCategory(locale, slug);
+  const [featured, ...rest] = articles;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: dict.nav.home,
+        item: `/${locale}`,
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: category.title[locale],
+        item: `/${locale}/category/${slug}`,
+      },
+    ],
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <Breadcrumb
+          items={[
+            { label: dict.nav.home, href: `/${locale}` },
+            { label: category.title[locale] },
+          ]}
+        />
+
+        <header className="mb-8 border-b-2 border-ink pb-6">
+          <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <h1 className="font-serif text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+              {category.title[locale]}
+            </h1>
+            <span className="text-xs font-bold tracking-wider text-brand uppercase">
+              {articles.length} {dict.categoryPage.articlesCountSuffix}
+            </span>
+          </div>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
+            {category.description[locale]}
+          </p>
+        </header>
+
+        {articles.length === 0 ? (
+          <div className="border border-border bg-surface p-8 text-center">
+            <h2 className="font-serif text-xl font-bold text-ink">
+              {dict.categoryPage.emptyTitle}
+            </h2>
+            <p className="mt-2 text-sm text-ink-secondary">
+              {dict.categoryPage.emptyDescription}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              {featured && (
+                <section aria-labelledby="category-featured-heading" className="mb-10">
+                  <SectionHeading
+                    id="category-featured-heading"
+                    title={dict.categoryPage.featuredInCategory}
+                  />
+                  <NewsCard article={featured} locale={locale} variant="lead" priority />
+                </section>
+              )}
+
+              {rest.length > 0 && (
+                <section aria-labelledby="category-more-heading">
+                  <SectionHeading
+                    id="category-more-heading"
+                    title={dict.categoryPage.moreInCategory}
+                  />
+                  <CategoryArticleList
+                    articles={rest}
+                    locale={locale}
+                    loadMoreLabel={dict.categoryPage.loadMore}
+                  />
+                </section>
+              )}
+            </div>
+
+            <div className="space-y-8 lg:col-span-4">
+              <TrendingNews locale={locale} />
+
+              <aside className="border border-border bg-surface p-5">
+                <h2 className="border-b border-border-strong pb-2 text-xs font-bold tracking-wider text-ink uppercase">
+                  {dict.categoryPage.relatedCategories}
+                </h2>
+                <ul className="mt-3 space-y-2">
+                  {category.related.map((relSlug) => (
+                    <li key={relSlug}>
+                      <Link
+                        href={`/${locale}/category/${relSlug}`}
+                        className="flex items-center justify-between border-b border-border py-2 text-sm font-semibold text-ink transition-colors last:border-b-0 hover:text-brand"
+                      >
+                        <span>{dict.nav[relSlug]}</span>
+                        <span aria-hidden="true" className="text-brand">
+                          →
+                        </span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </aside>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  );
+}

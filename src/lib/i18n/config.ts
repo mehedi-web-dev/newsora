@@ -28,7 +28,7 @@ export function getNavigationItems(locale: Locale): NavigationItem[] {
     ...categoryOrder.map((category) => ({
       key: category,
       label: dict.nav[category],
-      href: `/${locale}#${category}`,
+      href: `/${locale}/category/${category}`,
     })),
   ];
 }

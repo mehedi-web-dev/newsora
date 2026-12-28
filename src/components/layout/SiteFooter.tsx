@@ -60,7 +60,7 @@ export function SiteFooter({ locale }: SiteFooterProps) {
               {categoryOrder.map((category) => (
                 <li key={category}>
                   <Link
-                    href={`/${locale}#${category}`}
+                    href={`/${locale}/category/${category}`}
                     className="text-neutral-300 transition-colors hover:text-white"
                   >
                     {dict.nav[category]}

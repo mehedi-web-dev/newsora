@@ -28,7 +28,7 @@ export function CultureAndLifestyleSection({
           <SectionHeading
             title={dict.nav.entertainment}
             viewAllLabel={dict.sections.viewAll}
-            viewAllHref={`/${locale}#entertainment`}
+            viewAllHref={`/${locale}/category/entertainment`}
           />
           {entertainmentItems[0] && (
             <div className="mb-4">
@@ -49,7 +49,7 @@ export function CultureAndLifestyleSection({
           <SectionHeading
             title={dict.nav.lifestyle}
             viewAllLabel={dict.sections.viewAll}
-            viewAllHref={`/${locale}#lifestyle`}
+            viewAllHref={`/${locale}/category/lifestyle`}
           />
           {lifestyleItems[0] && (
             <div className="mb-4">

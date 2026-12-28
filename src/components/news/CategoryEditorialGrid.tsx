@@ -25,7 +25,7 @@ export function CategoryEditorialGrid({ locale }: CategoryEditorialGridProps) {
           id="national-heading"
           title={dict.nav.national}
           viewAllLabel={dict.sections.viewAll}
-          viewAllHref={`/${locale}#national`}
+          viewAllHref={`/${locale}/category/national`}
         />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -57,7 +57,7 @@ export function CategoryEditorialGrid({ locale }: CategoryEditorialGridProps) {
           id="international-heading"
           title={dict.nav.international}
           viewAllLabel={dict.sections.viewAll}
-          viewAllHref={`/${locale}#international`}
+          viewAllHref={`/${locale}/category/international`}
         />
 
         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -80,7 +80,7 @@ export function CategoryEditorialGrid({ locale }: CategoryEditorialGridProps) {
             <SectionHeading
               title={dict.nav.politics}
               viewAllLabel={dict.sections.viewAll}
-              viewAllHref={`/${locale}#politics`}
+              viewAllHref={`/${locale}/category/politics`}
             />
             {politicsItems[0] && (
               <div className="mb-4">
@@ -103,7 +103,7 @@ export function CategoryEditorialGrid({ locale }: CategoryEditorialGridProps) {
             <SectionHeading
               title={dict.nav.business}
               viewAllLabel={dict.sections.viewAll}
-              viewAllHref={`/${locale}#business`}
+              viewAllHref={`/${locale}/category/business`}
             />
             {businessItems[0] && (
               <div className="mb-4">

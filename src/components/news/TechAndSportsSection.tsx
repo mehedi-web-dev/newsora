@@ -28,7 +28,7 @@ export function TechAndSportsSection({ locale }: TechAndSportsSectionProps) {
           id="technology-heading"
           title={dict.sections.technology}
           viewAllLabel={dict.sections.viewAll}
-          viewAllHref={`/${locale}#technology`}
+          viewAllHref={`/${locale}/category/technology`}
         />
 
         {techLead && (
@@ -55,7 +55,7 @@ export function TechAndSportsSection({ locale }: TechAndSportsSectionProps) {
           id="sports-heading"
           title={dict.sections.sports}
           viewAllLabel={dict.sections.viewAll}
-          viewAllHref={`/${locale}#sports`}
+          viewAllHref={`/${locale}/category/sports`}
         />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { GlobeIcon } from "@/components/icons";
+import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { formatEditorialDate } from "@/lib/date";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/types/news";
@@ -65,14 +65,11 @@ export function UtilityBar({ locale }: UtilityBarProps) {
             </a>
           </div>
 
-          <Link
-            href={`/${targetLocale}`}
-            hrefLang={targetLocale}
-            className="inline-flex min-h-[28px] items-center gap-1.5 border border-border-strong bg-bg px-2.5 py-0.5 font-medium text-ink transition-colors hover:border-brand hover:text-brand"
-          >
-            <GlobeIcon className="h-3.5 w-3.5 text-brand" />
-            <span>{dict.utility.switchToLabel}</span>
-          </Link>
+          <LanguageSwitcher
+            currentLocale={locale}
+            targetLocale={targetLocale}
+            label={dict.utility.switchToLabel}
+          />
         </div>
       </div>
     </div>

@@ -2,16 +2,26 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  ArrowLeftIcon,
-  BookmarkIcon,
-  ClockIcon,
-  ShareIcon,
-} from "@/components/icons";
+import { ArticleBody } from "@/components/article/ArticleBody";
+import { ArticleNavigation } from "@/components/article/ArticleNavigation";
+import { AuthorBioCard } from "@/components/article/AuthorBioCard";
+import { BackToTopButton } from "@/components/article/BackToTopButton";
+import { ReadingProgressBar } from "@/components/article/ReadingProgressBar";
+import { ShareControls } from "@/components/article/ShareControls";
+import { TableOfContents } from "@/components/article/TableOfContents";
+import { ClockIcon } from "@/components/icons";
+import { Breadcrumb } from "@/components/layout/Breadcrumb";
 import { NewsCard } from "@/components/news/NewsCard";
 import { SectionHeading } from "@/components/news/SectionHeading";
 import { TrendingNews } from "@/components/news/TrendingNews";
-import { getArticleBySlug, getArticlesByLocale } from "@/data/news";
+import { getAuthorBySlug } from "@/data/authors";
+import {
+  getAdjacentArticles,
+  getArticleBySlug,
+  getArticleHeadings,
+  getArticlesByLocale,
+  getTranslatedArticle,
+} from "@/data/news";
 import { isValidLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 
@@ -37,9 +47,38 @@ export async function generateMetadata({
   if (!article) {
     return { title: "Not Found" };
   }
+
+  const otherLocale = locale === "bn" ? "en" : "bn";
+  const translated = getTranslatedArticle(locale, slug, otherLocale);
+  const languages: Record<string, string> = {
+    [locale]: `/${locale}/news/${article.slug}`,
+  };
+  if (translated) {
+    languages[otherLocale] = `/${otherLocale}/news/${translated.slug}`;
+  }
+
   return {
     title: article.title,
     description: article.excerpt,
+    alternates: {
+      canonical: `/${locale}/news/${article.slug}`,
+      languages,
+    },
+    openGraph: {
+      type: "article",
+      title: article.title,
+      description: article.excerpt,
+      publishedTime: article.publishedIso,
+      authors: [article.author],
+      images: [
+        {
+          url: article.image,
+          width: 1200,
+          height: 675,
+          alt: article.imageAlt,
+        },
+      ],
+    },
   };
 }
 
@@ -60,113 +99,237 @@ export default async function NewsArticlePage({
   }
 
   const dict = getDictionary(locale);
+  const authorProfile = getAuthorBySlug(article.authorSlug);
+  const headings = getArticleHeadings(article);
+  const { previous, next } = getAdjacentArticles(locale, article.slug);
   const related = getArticlesByLocale(locale)
-    .filter((item) => item.slug !== article.slug)
+    .filter((item) => item.slug !== article.slug && item.category === article.category)
+    .concat(
+      getArticlesByLocale(locale).filter(
+        (item) => item.slug !== article.slug && item.category !== article.category,
+      ),
+    )
     .slice(0, 3);
 
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "NewsArticle",
+        headline: article.title,
+        description: article.excerpt,
+        datePublished: article.publishedIso,
+        image: [article.image],
+        author: {
+          "@type": "Person",
+          name: article.author,
+        },
+        publisher: {
+          "@type": "Organization",
+          name: dict.brand.name,
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: dict.nav.home,
+            item: `/${locale}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: dict.nav[article.category],
+            item: `/${locale}/category/${article.category}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: article.title,
+          },
+        ],
+      },
+    ],
+  };
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-      <div className="mb-6 flex items-center justify-between border-b border-border pb-3">
-        <Link
-          href={`/${locale}`}
-          className="inline-flex items-center gap-1.5 text-xs font-bold tracking-wide text-ink uppercase transition-colors hover:text-brand"
-        >
-          <ArrowLeftIcon className="h-3.5 w-3.5" />
-          <span>{dict.article.backToHome}</span>
-        </Link>
+    <>
+      <ReadingProgressBar />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
 
-        <span className="bg-brand px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-white uppercase">
-          {dict.nav[article.category]}
-        </span>
-      </div>
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+        <Breadcrumb
+          items={[
+            { label: dict.nav.home, href: `/${locale}` },
+            {
+              label: dict.nav[article.category],
+              href: `/${locale}/category/${article.category}`,
+            },
+            { label: article.title },
+          ]}
+        />
 
-      <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
-        <article className="lg:col-span-8">
-          <header>
-            <h1 className="font-serif text-3xl leading-tight font-bold text-ink sm:text-4xl">
-              {article.title}
-            </h1>
-            <p className="mt-4 text-base leading-relaxed text-ink-secondary sm:text-lg">
-              {article.excerpt}
-            </p>
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12">
+          <article className="lg:col-span-8">
+            <header>
+              <Link
+                href={`/${locale}/category/${article.category}`}
+                className="inline-block bg-brand px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-white uppercase transition-colors hover:bg-brand-dark"
+              >
+                {dict.nav[article.category]}
+              </Link>
 
-            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-y border-border py-3 text-xs text-ink-muted">
-              <div>
-                <span className="font-semibold text-ink">
-                  {dict.article.byLabel} {article.author}
-                </span>
-                <span className="mx-2 text-border-strong" aria-hidden="true">
-                  ·
-                </span>
-                <span>{article.authorRole}</span>
-                <span className="mx-2 text-border-strong" aria-hidden="true">
-                  ·
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <ClockIcon className="h-3.5 w-3.5" />
-                  {dict.article.publishedLabel} {article.publishedAt} ({article.readTime})
-                </span>
+              <h1 className="mt-3 font-serif text-3xl leading-tight font-bold text-ink sm:text-4xl">
+                {article.title}
+              </h1>
+
+              <p className="mt-4 text-base leading-relaxed text-ink-secondary sm:text-lg">
+                {article.excerpt}
+              </p>
+
+              <div className="mt-5 flex flex-col gap-4 border-y border-border py-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-center gap-3">
+                  <Link
+                    href={`/${locale}/author/${article.authorSlug}`}
+                    aria-hidden="true"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center bg-ink font-serif text-xs font-bold text-white transition-colors hover:bg-brand"
+                  >
+                    {authorProfile?.initials ?? article.author.slice(0, 2).toUpperCase()}
+                  </Link>
+
+                  <div className="text-xs text-ink-muted">
+                    <div>
+                      <span className="mr-1">{dict.article.byLabel}</span>
+                      <Link
+                        href={`/${locale}/author/${article.authorSlug}`}
+                        className="font-bold text-ink transition-colors hover:text-brand"
+                      >
+                        {article.author}
+                      </Link>
+                      <span className="mx-1.5 text-border-strong" aria-hidden="true">
+                        ·
+                      </span>
+                      <span>{article.authorRole}</span>
+                    </div>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                      <span className="inline-flex items-center gap-1">
+                        <ClockIcon className="h-3.5 w-3.5 text-brand" />
+                        <time dateTime={article.publishedIso}>
+                          {dict.article.publishedLabel} {article.publishedAt}
+                        </time>
+                      </span>
+                      {article.updatedAt && (
+                        <>
+                          <span className="text-border-strong" aria-hidden="true">
+                            ·
+                          </span>
+                          <span>
+                            {dict.article.updatedLabel} {article.updatedAt}
+                          </span>
+                        </>
+                      )}
+                      <span className="text-border-strong" aria-hidden="true">
+                        ·
+                      </span>
+                      <span>{article.readTime}</span>
+                    </div>
+                  </div>
+                </div>
+
+                <ShareControls
+                  title={article.title}
+                  shareLabel={dict.article.shareLabel}
+                  copyLinkLabel={dict.article.copyLinkLabel}
+                  copiedLabel={dict.article.copiedLabel}
+                  saveLabel={dict.article.saveLabel}
+                  savedLabel={dict.article.savedLabel}
+                />
               </div>
+            </header>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1.5 border border-border px-2.5 py-1 font-medium text-ink transition-colors hover:border-ink"
-                >
-                  <ShareIcon className="h-3.5 w-3.5" />
-                  <span>{dict.article.shareLabel}</span>
-                </button>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1.5 border border-border px-2.5 py-1 font-medium text-ink transition-colors hover:border-ink"
-                >
-                  <BookmarkIcon className="h-3.5 w-3.5" />
-                  <span>{dict.article.saveLabel}</span>
-                </button>
+            <figure className="mt-6">
+              <div className="aspect-video w-full overflow-hidden bg-surface">
+                <Image
+                  src={article.image}
+                  alt={article.imageAlt}
+                  width={1200}
+                  height={675}
+                  priority
+                  className="h-full w-full object-cover"
+                />
               </div>
+              <figcaption className="mt-2 border-l-2 border-brand pl-3 text-xs text-ink-muted">
+                {article.imageCaption}
+              </figcaption>
+            </figure>
+
+            <div className="mt-6 border border-border bg-surface p-3.5 text-xs leading-relaxed text-ink-secondary">
+              {dict.article.demoNotice}
             </div>
-          </header>
 
-          <figure className="mt-6">
-            <div className="aspect-video w-full overflow-hidden bg-surface">
-              <Image
-                src={article.image}
-                alt={article.imageAlt}
-                width={1200}
-                height={675}
-                priority
-                className="h-full w-full object-cover"
+            <TableOfContents title={dict.article.tocTitle} headings={headings} />
+
+            <ArticleBody article={article} />
+
+            {article.tags.length > 0 && (
+              <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-border pt-5">
+                <span className="text-xs font-bold tracking-wider text-ink-muted uppercase">
+                  {dict.article.tagsLabel}:
+                </span>
+                {article.tags.map((tag) => (
+                  <Link
+                    key={tag}
+                    href={`/${locale}/search?q=${encodeURIComponent(tag)}`}
+                    className="border border-border-strong bg-surface px-2.5 py-1 text-xs font-medium text-ink transition-colors hover:border-brand hover:text-brand"
+                  >
+                    {tag}
+                  </Link>
+                ))}
+              </div>
+            )}
+
+            {authorProfile && (
+              <AuthorBioCard
+                author={authorProfile}
+                locale={locale}
+                heading={dict.article.aboutAuthor}
+                viewProfileLabel={dict.article.viewAuthorProfile}
               />
-            </div>
-            <figcaption className="mt-2 border-l-2 border-brand pl-3 text-xs text-ink-muted">
-              {article.imageCaption}
-            </figcaption>
-          </figure>
+            )}
 
-          <div className="mt-6 border border-border bg-surface p-3.5 text-xs leading-relaxed text-ink-secondary">
-            {dict.article.demoNotice}
+            <ArticleNavigation
+              locale={locale}
+              previous={previous}
+              next={next}
+              previousLabel={dict.article.previousArticle}
+              nextLabel={dict.article.nextArticle}
+            />
+
+            <section
+              aria-labelledby="related-heading"
+              className="mt-10 pt-2"
+            >
+              <SectionHeading id="related-heading" title={dict.article.relatedHeading} />
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+                {related.map((item) => (
+                  <NewsCard key={item.id} article={item} locale={locale} />
+                ))}
+              </div>
+            </section>
+          </article>
+
+          <div className="lg:col-span-4">
+            <TrendingNews locale={locale} />
           </div>
-
-          <div className="mt-6 space-y-5 text-base leading-relaxed text-ink sm:text-[17px]">
-            {article.content.map((paragraph, idx) => (
-              <p key={idx}>{paragraph}</p>
-            ))}
-          </div>
-
-          <section aria-labelledby="related-heading" className="mt-12 border-t border-border pt-8">
-            <SectionHeading id="related-heading" title={dict.article.relatedHeading} />
-            <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
-              {related.map((item) => (
-                <NewsCard key={item.id} article={item} locale={locale} />
-              ))}
-            </div>
-          </section>
-        </article>
-
-        <div className="lg:col-span-4">
-          <TrendingNews locale={locale} />
         </div>
       </div>
-    </div>
+
+      <BackToTopButton label={dict.article.backToTop} />
+    </>
   );
 }
