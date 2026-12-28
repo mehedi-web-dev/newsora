@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="NEWSORA · NATIONAL">
+  <defs>
+    <linearGradient id="bg-national-grid.svg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1F2933" />
+      <stop offset="100%" stop-color="#323F4B" />
+    </linearGradient>
+    <pattern id="grid-national-grid.svg" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FFFFFF" stroke-width="0.6" stroke-opacity="0.06" />
+    </pattern>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg-national-grid.svg)" />
+  <rect width="1200" height="675" fill="url(#grid-national-grid.svg)" />
+  
+      <circle cx="900" cy="220" r="140" fill="#C8102E" opacity="0.16"/>
+      <circle cx="900" cy="220" r="90" fill="#C8102E" opacity="0.22"/>
+      <path d="M120 520 L340 240 L480 390 L680 180 L940 520 Z" fill="#182028" opacity="0.75"/>
+      <line x1="140" y1="460" x2="1060" y2="460" stroke="#E2E8F0" stroke-width="2" opacity="0.3"/>
+      <rect x="180" y="260" width="280" height="4" fill="#C8102E"/>
+    
+  <rect x="48" y="48" width="6" height="28" fill="#C8102E" />
+  <text x="66" y="68" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" letter-spacing="2.5" opacity="0.85">NEWSORA · NATIONAL</text>
+</svg>

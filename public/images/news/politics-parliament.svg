@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="NEWSORA · POLITICS">
+  <defs>
+    <linearGradient id="bg-politics-parliament.svg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#231F20" />
+      <stop offset="100%" stop-color="#3B3336" />
+    </linearGradient>
+    <pattern id="grid-politics-parliament.svg" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FFFFFF" stroke-width="0.6" stroke-opacity="0.06" />
+    </pattern>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg-politics-parliament.svg)" />
+  <rect width="1200" height="675" fill="url(#grid-politics-parliament.svg)" />
+  
+      <rect x="220" y="220" width="760" height="320" fill="#171415" opacity="0.7"/>
+      <rect x="280" y="260" width="44" height="240" fill="#4A4245"/>
+      <rect x="380" y="260" width="44" height="240" fill="#4A4245"/>
+      <rect x="480" y="260" width="44" height="240" fill="#4A4245"/>
+      <rect x="580" y="260" width="44" height="240" fill="#4A4245"/>
+      <rect x="680" y="260" width="44" height="240" fill="#4A4245"/>
+      <rect x="780" y="260" width="44" height="240" fill="#4A4245"/>
+      <rect x="880" y="260" width="44" height="240" fill="#4A4245"/>
+      <polygon points="180,220 600,110 1020,220" fill="#2E2729"/>
+      <rect x="180" y="216" width="840" height="6" fill="#C8102E"/>
+    
+  <rect x="48" y="48" width="6" height="28" fill="#C8102E" />
+  <text x="66" y="68" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" letter-spacing="2.5" opacity="0.85">NEWSORA · POLITICS</text>
+</svg>

@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="NEWSORA · BUSINESS">
+  <defs>
+    <linearGradient id="bg-business-markets.svg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14212B" />
+      <stop offset="100%" stop-color="#1F3545" />
+    </linearGradient>
+    <pattern id="grid-business-markets.svg" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FFFFFF" stroke-width="0.6" stroke-opacity="0.06" />
+    </pattern>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg-business-markets.svg)" />
+  <rect width="1200" height="675" fill="url(#grid-business-markets.svg)" />
+  
+      <rect x="180" y="420" width="70" height="140" fill="#334E68"/>
+      <rect x="290" y="360" width="70" height="200" fill="#486581"/>
+      <rect x="400" y="390" width="70" height="170" fill="#334E68"/>
+      <rect x="510" y="290" width="70" height="270" fill="#486581"/>
+      <rect x="620" y="320" width="70" height="240" fill="#334E68"/>
+      <rect x="730" y="220" width="70" height="340" fill="#627D98"/>
+      <rect x="840" y="170" width="70" height="390" fill="#C8102E" opacity="0.88"/>
+      <polyline points="190,390 325,330 435,360 545,260 655,285 765,190 875,140" fill="none" stroke="#F8FAFC" stroke-width="4" opacity="0.85"/>
+    
+  <rect x="48" y="48" width="6" height="28" fill="#C8102E" />
+  <text x="66" y="68" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" letter-spacing="2.5" opacity="0.85">NEWSORA · BUSINESS</text>
+</svg>

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" width="1200" height="675" role="img" aria-label="NEWSORA · SPORTS">
+  <defs>
+    <linearGradient id="bg-sports-stadium.svg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#14261C" />
+      <stop offset="100%" stop-color="#1E3A2B" />
+    </linearGradient>
+    <pattern id="grid-sports-stadium.svg" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#FFFFFF" stroke-width="0.6" stroke-opacity="0.06" />
+    </pattern>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg-sports-stadium.svg)" />
+  <rect width="1200" height="675" fill="url(#grid-sports-stadium.svg)" />
+  
+      <ellipse cx="600" cy="400" rx="430" ry="170" fill="#193325" stroke="#4ADE80" stroke-width="2" stroke-opacity="0.35"/>
+      <ellipse cx="600" cy="400" rx="280" ry="105" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.25"/>
+      <rect x="572" y="340" width="56" height="120" fill="#2E523D" stroke="#FFFFFF" stroke-width="1.5" stroke-opacity="0.4"/>
+      <circle cx="880" cy="170" r="18" fill="#C8102E"/>
+      <path d="M180 260 Q600 120 1020 260" fill="none" stroke="#94A3B8" stroke-width="3" opacity="0.4"/>
+    
+  <rect x="48" y="48" width="6" height="28" fill="#C8102E" />
+  <text x="66" y="68" fill="#F8FAFC" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" letter-spacing="2.5" opacity="0.85">NEWSORA · SPORTS</text>
+</svg>
