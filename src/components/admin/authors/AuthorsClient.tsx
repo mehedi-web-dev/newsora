@@ -5,6 +5,7 @@ import {
   AdminButton,
   AdminInput,
   AdminTextarea,
+  ConfirmDialog,
   EmptyState,
   TableSkeleton,
 } from "@/components/admin/ui/AdminPrimitives";
@@ -21,7 +22,7 @@ interface AuthorRow {
   social?: { x?: string; email?: string };
 }
 
-export function AuthorsClient() {
+export function AuthorsClient({ canDelete = false }: { canDelete?: boolean }) {
   const { pushToast } = useToast();
   const [items, setItems] = useState<AuthorRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,6 +38,8 @@ export function AuthorsClient() {
   const [initials, setInitials] = useState("");
   const [email, setEmail] = useState("");
   const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<AuthorRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadAuthors = useCallback(async () => {
     setLoading(true);
@@ -134,6 +137,28 @@ export function AuthorsClient() {
       pushToast("error", "Network error.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/authors/${deleteTarget._id}`, {
+        method: "DELETE",
+      });
+      const payload = await res.json();
+      if (!res.ok) {
+        pushToast("error", payload?.error?.message || "Cannot delete author.");
+        return;
+      }
+      pushToast("success", "Author deleted.");
+      setDeleteTarget(null);
+      loadAuthors();
+    } catch {
+      pushToast("error", "Network error.");
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -266,14 +291,26 @@ export function AuthorsClient() {
                         {author.slug?.en || author.slug?.bn || "—"}
                       </td>
                       <td className="py-3 text-right">
-                        <AdminButton
-                          type="button"
-                          variant="secondary"
-                          size="sm"
-                          onClick={() => startEdit(author)}
-                        >
-                          Edit
-                        </AdminButton>
+                        <div className="inline-flex gap-2">
+                          <AdminButton
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => startEdit(author)}
+                          >
+                            Edit
+                          </AdminButton>
+                          {canDelete && (
+                            <AdminButton
+                              type="button"
+                              variant="danger"
+                              size="sm"
+                              onClick={() => setDeleteTarget(author)}
+                            >
+                              Delete
+                            </AdminButton>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -283,6 +320,17 @@ export function AuthorsClient() {
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Delete Author"
+        message={`Delete "${deleteTarget?.name?.en || deleteTarget?.name?.bn}"? Authors referenced by articles cannot be deleted.`}
+        confirmLabel="Delete"
+        danger
+        loading={deleting}
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+      />
     </div>
   );
 }

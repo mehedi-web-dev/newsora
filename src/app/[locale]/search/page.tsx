@@ -205,7 +205,7 @@ export default async function SearchPage({
                               href={`/${locale}/category/${article.category}`}
                               className="tracking-wider text-brand uppercase hover:underline"
                             >
-                              {dict.nav[article.category]}
+                              {article.categoryLabel || dict.nav[article.category] || article.category}
                             </Link>
                             <span className="text-border-strong" aria-hidden="true">
                               ·

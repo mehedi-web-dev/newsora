@@ -1,6 +1,6 @@
 import { AuthorsClient } from "@/components/admin/authors/AuthorsClient";
 import { getAuthenticatedUser } from "@/lib/auth/session";
-import { canManageAuthors } from "@/lib/permissions/rbac";
+import { canDeleteAuthors, canManageAuthors } from "@/lib/permissions/rbac";
 
 export const dynamic = "force-dynamic";
 
@@ -30,7 +30,7 @@ export default async function AdminAuthorsPage() {
         </p>
       </header>
 
-      <AuthorsClient />
+      <AuthorsClient canDelete={canDeleteAuthors(user.role)} />
     </div>
   );
 }

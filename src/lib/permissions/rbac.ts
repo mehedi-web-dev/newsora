@@ -76,6 +76,10 @@ export function canManageAuthors(role: UserRole): boolean {
   return role === "SUPER_ADMIN" || role === "ADMIN" || role === "EDITOR";
 }
 
+export function canDeleteAuthors(role: UserRole): boolean {
+  return role === "SUPER_ADMIN" || role === "ADMIN";
+}
+
 export function canManageUsers(role: UserRole): boolean {
   return role === "SUPER_ADMIN" || role === "ADMIN";
 }

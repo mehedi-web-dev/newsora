@@ -7,6 +7,7 @@ import {
 } from "@/lib/auth/session";
 import { getMongoUri } from "@/lib/db/env";
 import { verifyCsrfOrigin } from "@/lib/security/csrf";
+import { sanitizeEditorialHtml } from "@/lib/security/sanitize";
 
 describe("Auth & Security", () => {
   it("hashes and verifies passwords with bcryptjs", async () => {
@@ -55,5 +56,15 @@ describe("Auth & Security", () => {
     delete process.env.MONGODB_URI;
     expect(() => getMongoUri()).toThrow(/MONGODB_URI/);
     if (prev !== undefined) process.env.MONGODB_URI = prev;
+  });
+
+  it("sanitizes dangerous HTML tags, event handlers, and javascript URIs", () => {
+    const dirty =
+      '<p onclick="alert(1)">Safe</p><script>steal()</script><a href="javascript:alert(2)">Link</a>';
+    const clean = sanitizeEditorialHtml(dirty);
+    expect(clean).not.toContain("<script");
+    expect(clean).not.toContain("onclick=");
+    expect(clean).not.toContain("javascript:");
+    expect(clean).toContain("<p>Safe</p>");
   });
 });

@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { sanitizeEditorialHtml } from "@/lib/security/sanitize";
 import type { NewsArticle } from "@/types/news";
 
 interface ArticleBodyProps {
@@ -10,7 +11,7 @@ export function ArticleBody({ article }: ArticleBodyProps) {
     return (
       <div
         className="mt-6 max-w-prose space-y-5 text-base leading-[1.78] text-ink sm:text-[17px] [&_h2]:mt-6 [&_h2]:border-t [&_h2]:border-border [&_h2]:pt-5 [&_h2]:font-serif [&_h2]:text-2xl [&_h2]:font-bold [&_h3]:mt-4 [&_h3]:font-serif [&_h3]:text-xl [&_h3]:font-bold [&_blockquote]:my-6 [&_blockquote]:border-l-4 [&_blockquote]:border-brand [&_blockquote]:bg-surface [&_blockquote]:px-5 [&_blockquote]:py-4 [&_blockquote]:italic [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_a]:text-brand [&_a]:underline"
-        dangerouslySetInnerHTML={{ __html: article.contentHtml }}
+        dangerouslySetInnerHTML={{ __html: sanitizeEditorialHtml(article.contentHtml) }}
       />
     );
   }

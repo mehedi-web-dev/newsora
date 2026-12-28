@@ -9,6 +9,7 @@ import {
   TableSkeleton,
 } from "@/components/admin/ui/AdminPrimitives";
 import { useToast } from "@/components/admin/ui/ToastProvider";
+import { sanitizeEditorialHtml } from "@/lib/security/sanitize";
 
 interface ReviewArticle {
   _id: string;
@@ -299,10 +300,11 @@ export function ReviewQueueClient() {
             <div
               className="mt-4 border-t border-border pt-4 text-sm leading-relaxed text-ink"
               dangerouslySetInnerHTML={{
-                __html:
+                __html: sanitizeEditorialHtml(
                   previewItem.content?.en ||
-                  previewItem.content?.bn ||
-                  "<p>No body text.</p>",
+                    previewItem.content?.bn ||
+                    "<p>No body text.</p>",
+                ),
               }}
             />
 

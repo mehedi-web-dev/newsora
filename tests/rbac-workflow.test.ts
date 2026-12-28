@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canAssignRole,
+  canDeleteAuthors,
   canDeleteNews,
   canEditNews,
   canReviewOrPublishNews,
@@ -37,6 +38,8 @@ describe("RBAC & Publishing Workflow", () => {
     expect(canReviewOrPublishNews("EDITOR")).toBe(true);
     expect(canDeleteNews("EDITOR")).toBe(false);
     expect(canDeleteNews("ADMIN")).toBe(true);
+    expect(canDeleteAuthors("EDITOR")).toBe(false);
+    expect(canDeleteAuthors("ADMIN")).toBe(true);
   });
 
   it("allows journalists to edit only their own DRAFT or REJECTED articles", () => {

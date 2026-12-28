@@ -7,6 +7,7 @@ import { NewsCard } from "@/components/news/NewsCard";
 import { SectionHeading } from "@/components/news/SectionHeading";
 import { TrendingNews } from "@/components/news/TrendingNews";
 import { newsProvider } from "@/lib/data-access/news-provider";
+import { getAppUrl } from "@/lib/db/env";
 import { categoryOrder, isValidLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 
@@ -83,6 +84,7 @@ export default async function CategoryArchivePage({
   const categoryDesc = category.description[locale] || category.description.en || "";
   const [featured, ...rest] = articles;
 
+  const baseUrl = getAppUrl().replace(/\/$/, "");
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -91,13 +93,13 @@ export default async function CategoryArchivePage({
         "@type": "ListItem",
         position: 1,
         name: dict.nav.home,
-        item: `/${locale}`,
+        item: `${baseUrl}/${locale}`,
       },
       {
         "@type": "ListItem",
         position: 2,
         name: categoryTitle,
-        item: `/${locale}/category/${slug}`,
+        item: `${baseUrl}/${locale}/category/${slug}`,
       },
     ],
   };

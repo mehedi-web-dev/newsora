@@ -16,6 +16,7 @@ import { SectionHeading } from "@/components/news/SectionHeading";
 import { TrendingNews } from "@/components/news/TrendingNews";
 import { getArticleHeadings, getArticlesByLocale } from "@/data/news";
 import { newsProvider, resolveContentSource } from "@/lib/data-access/news-provider";
+import { getAppUrl } from "@/lib/db/env";
 import { isValidLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 
@@ -109,15 +110,21 @@ export default async function NewsArticlePage({
   const categoryLabel =
     article.categoryLabel || dict.nav[article.category] || article.category;
 
+  const baseUrl = getAppUrl().replace(/\/$/, "");
+  const absoluteImage = article.image.startsWith("http")
+    ? article.image
+    : `${baseUrl}${article.image}`;
+
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       {
         "@type": "NewsArticle",
+        mainEntityOfPage: `${baseUrl}/${locale}/news/${article.slug}`,
         headline: article.title,
         description: article.excerpt,
         datePublished: article.publishedIso,
-        image: [article.image],
+        image: [absoluteImage],
         author: {
           "@type": "Person",
           name: article.author,
@@ -134,13 +141,13 @@ export default async function NewsArticlePage({
             "@type": "ListItem",
             position: 1,
             name: dict.nav.home,
-            item: `/${locale}`,
+            item: `${baseUrl}/${locale}`,
           },
           {
             "@type": "ListItem",
             position: 2,
-            name: dict.nav[article.category],
-            item: `/${locale}/category/${article.category}`,
+            name: categoryLabel,
+            item: `${baseUrl}/${locale}/category/${article.category}`,
           },
           {
             "@type": "ListItem",
