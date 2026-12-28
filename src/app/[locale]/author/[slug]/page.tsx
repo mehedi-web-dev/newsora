@@ -4,14 +4,18 @@ import { AuthorProfileHeader } from "@/components/author/AuthorProfileHeader";
 import { Breadcrumb } from "@/components/layout/Breadcrumb";
 import { NewsCard } from "@/components/news/NewsCard";
 import { SectionHeading } from "@/components/news/SectionHeading";
-import { getAllAuthors, getAuthorBySlug } from "@/data/authors";
-import { getArticlesByAuthor } from "@/data/news";
+import { newsProvider, resolveContentSource } from "@/lib/data-access/news-provider";
 import { isValidLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 
+export const revalidate = 60;
+
 export function generateStaticParams() {
+  if (resolveContentSource() !== "demo") {
+    return [];
+  }
   return locales.flatMap((locale) =>
-    getAllAuthors().map((author) => ({
+    newsProvider.getDemoAuthors().map((author) => ({
       locale,
       slug: author.slug,
     })),
@@ -27,15 +31,18 @@ export async function generateMetadata({
   if (!isValidLocale(locale)) {
     return { title: "Newsora" };
   }
-  const author = getAuthorBySlug(slug);
+  const { author } = await newsProvider.getAuthorPageData(locale, slug);
   if (!author) {
     return { title: "Not Found" };
   }
 
   const otherLocale = locale === "bn" ? "en" : "bn";
+  const name = author.name[locale] || author.name.en || slug;
+  const bio = author.bio[locale] || author.bio.en || "";
+
   return {
-    title: author.name[locale],
-    description: author.bio[locale],
+    title: name,
+    description: bio,
     alternates: {
       canonical: `/${locale}/author/${slug}`,
       languages: {
@@ -45,8 +52,8 @@ export async function generateMetadata({
     },
     openGraph: {
       type: "profile",
-      title: `${author.name[locale]} | Newsora`,
-      description: author.bio[locale],
+      title: `${name} | Newsora`,
+      description: bio,
     },
   };
 }
@@ -62,27 +69,31 @@ export default async function AuthorProfilePage({
     notFound();
   }
 
-  const author = getAuthorBySlug(slug);
+  const dict = getDictionary(locale);
+  const { author, articles, total } = await newsProvider.getAuthorPageData(
+    locale,
+    slug,
+  );
+
   if (!author) {
     notFound();
   }
 
-  const dict = getDictionary(locale);
-  const articles = getArticlesByAuthor(locale, author.slug);
+  const displayName = author.name[locale] || author.name.en || slug;
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
       <Breadcrumb
         items={[
           { label: dict.nav.home, href: `/${locale}` },
-          { label: author.name[locale] },
+          { label: displayName },
         ]}
       />
 
       <AuthorProfileHeader
         author={author}
         locale={locale}
-        articleCount={articles.length}
+        articleCount={total}
         demoBadge={dict.authorPage.demoBadge}
         publishedArticlesLabel={dict.authorPage.publishedArticlesLabel}
       />

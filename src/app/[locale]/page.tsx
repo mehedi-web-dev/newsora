@@ -9,6 +9,8 @@ import { TrendingNews } from "@/components/news/TrendingNews";
 import { isValidLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 
+export const revalidate = 60;
+
 export default async function LocaleHomePage({
   params,
 }: {

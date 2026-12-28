@@ -6,10 +6,11 @@ import { Breadcrumb } from "@/components/layout/Breadcrumb";
 import { NewsCard } from "@/components/news/NewsCard";
 import { SectionHeading } from "@/components/news/SectionHeading";
 import { TrendingNews } from "@/components/news/TrendingNews";
-import { getCategoryInfo, isValidCategory } from "@/data/categories";
-import { getArticlesByCategory } from "@/data/news";
+import { newsProvider } from "@/lib/data-access/news-provider";
 import { categoryOrder, isValidLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
+
+export const revalidate = 60;
 
 export function generateStaticParams() {
   return locales.flatMap((locale) =>
@@ -26,16 +27,22 @@ export async function generateMetadata({
   params: Promise<{ locale: string; slug: string }>;
 }): Promise<Metadata> {
   const { locale, slug } = await params;
-  if (!isValidLocale(locale) || !isValidCategory(slug)) {
+  if (!isValidLocale(locale)) {
     return { title: "Newsora" };
   }
 
-  const category = getCategoryInfo(slug);
+  const { category } = await newsProvider.getCategoryPageData(locale, slug);
+  if (!category) {
+    return { title: "Newsora" };
+  }
+
   const otherLocale = locale === "bn" ? "en" : "bn";
+  const title = category.title[locale] || category.title.en || slug;
+  const description = category.description[locale] || category.description.en || "";
 
   return {
-    title: category.title[locale],
-    description: category.description[locale],
+    title,
+    description,
     alternates: {
       canonical: `/${locale}/category/${slug}`,
       languages: {
@@ -45,8 +52,8 @@ export async function generateMetadata({
     },
     openGraph: {
       type: "website",
-      title: `${category.title[locale]} | Newsora`,
-      description: category.description[locale],
+      title: `${title} | Newsora`,
+      description,
     },
   };
 }
@@ -58,13 +65,22 @@ export default async function CategoryArchivePage({
 }) {
   const { locale, slug } = await params;
 
-  if (!isValidLocale(locale) || !isValidCategory(slug)) {
+  if (!isValidLocale(locale)) {
     notFound();
   }
 
   const dict = getDictionary(locale);
-  const category = getCategoryInfo(slug);
-  const articles = getArticlesByCategory(locale, slug);
+  const { category, articles, total } = await newsProvider.getCategoryPageData(
+    locale,
+    slug,
+  );
+
+  if (!category) {
+    notFound();
+  }
+
+  const categoryTitle = category.title[locale] || category.title.en || slug;
+  const categoryDesc = category.description[locale] || category.description.en || "";
   const [featured, ...rest] = articles;
 
   const jsonLd = {
@@ -80,7 +96,7 @@ export default async function CategoryArchivePage({
       {
         "@type": "ListItem",
         position: 2,
-        name: category.title[locale],
+        name: categoryTitle,
         item: `/${locale}/category/${slug}`,
       },
     ],
@@ -97,22 +113,24 @@ export default async function CategoryArchivePage({
         <Breadcrumb
           items={[
             { label: dict.nav.home, href: `/${locale}` },
-            { label: category.title[locale] },
+            { label: categoryTitle },
           ]}
         />
 
         <header className="mb-8 border-b-2 border-ink pb-6">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h1 className="font-serif text-3xl font-bold tracking-tight text-ink sm:text-4xl">
-              {category.title[locale]}
+              {categoryTitle}
             </h1>
             <span className="text-xs font-bold tracking-wider text-brand uppercase">
-              {articles.length} {dict.categoryPage.articlesCountSuffix}
+              {total} {dict.categoryPage.articlesCountSuffix}
             </span>
           </div>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
-            {category.description[locale]}
-          </p>
+          {categoryDesc && (
+            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-secondary sm:text-base">
+              {categoryDesc}
+            </p>
+          )}
         </header>
 
         {articles.length === 0 ? (
@@ -155,26 +173,28 @@ export default async function CategoryArchivePage({
             <div className="space-y-8 lg:col-span-4">
               <TrendingNews locale={locale} />
 
-              <aside className="border border-border bg-surface p-5">
-                <h2 className="border-b border-border-strong pb-2 text-xs font-bold tracking-wider text-ink uppercase">
-                  {dict.categoryPage.relatedCategories}
-                </h2>
-                <ul className="mt-3 space-y-2">
-                  {category.related.map((relSlug) => (
-                    <li key={relSlug}>
-                      <Link
-                        href={`/${locale}/category/${relSlug}`}
-                        className="flex items-center justify-between border-b border-border py-2 text-sm font-semibold text-ink transition-colors last:border-b-0 hover:text-brand"
-                      >
-                        <span>{dict.nav[relSlug]}</span>
-                        <span aria-hidden="true" className="text-brand">
-                          →
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </aside>
+              {category.related.length > 0 && (
+                <aside className="border border-border bg-surface p-5">
+                  <h2 className="border-b border-border-strong pb-2 text-xs font-bold tracking-wider text-ink uppercase">
+                    {dict.categoryPage.relatedCategories}
+                  </h2>
+                  <ul className="mt-3 space-y-2">
+                    {category.related.map((relSlug) => (
+                      <li key={relSlug}>
+                        <Link
+                          href={`/${locale}/category/${relSlug}`}
+                          className="flex items-center justify-between border-b border-border py-2 text-sm font-semibold text-ink transition-colors last:border-b-0 hover:text-brand"
+                        >
+                          <span>{dict.nav[relSlug]}</span>
+                          <span aria-hidden="true" className="text-brand">
+                            →
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </aside>
+              )}
             </div>
           </div>
         )}

@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import { connectToDatabase } from "@/lib/db/mongoose";
 import {
   canCreateNews,
@@ -195,6 +196,10 @@ export async function updateNewsArticle(
     resourceId: String(article._id),
   });
 
+  if (article.status === "PUBLISHED") {
+    revalidatePublicContent({ slugs: article.slug });
+  }
+
   return article.toJSON();
 }
 
@@ -216,6 +221,8 @@ export async function deleteNewsArticle(id: string, user: AuthUser) {
     resourceType: "NEWS",
     resourceId: id,
   });
+
+  revalidatePublicContent({ slugs: deleted.slug });
 
   return { deleted: true, id };
 }
@@ -298,6 +305,10 @@ export async function transitionNewsWorkflow(
     resourceId: String(article._id),
     metadata: note ? { note } : undefined,
   });
+
+  if (action === "publish" || action === "archive") {
+    revalidatePublicContent({ slugs: article.slug });
+  }
 
   return article.toJSON();
 }

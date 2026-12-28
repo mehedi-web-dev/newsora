@@ -1,9 +1,9 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { GlobeIcon } from "@/components/icons";
-import { getTranslatedArticle } from "@/data/news";
 import type { Locale } from "@/types/news";
 
 interface LanguageSwitcherProps {
@@ -14,45 +14,37 @@ interface LanguageSwitcherProps {
   onNavigate?: () => void;
 }
 
-function resolveTargetHref(
+function resolveNonArticleHref(
   pathname: string | null,
   currentLocale: Locale,
   targetLocale: Locale,
-): string {
+): { href: string; articleSlug?: string } {
   if (!pathname) {
-    return `/${targetLocale}`;
+    return { href: `/${targetLocale}` };
   }
 
   const segments = pathname.split("/").filter(Boolean);
   if (segments[0] !== currentLocale) {
-    return `/${targetLocale}`;
+    return { href: `/${targetLocale}` };
   }
 
-  // Article page: /[locale]/news/[slug]
   if (segments[1] === "news" && segments[2]) {
-    const translated = getTranslatedArticle(currentLocale, segments[2], targetLocale);
-    if (translated) {
-      return `/${targetLocale}/news/${translated.slug}`;
-    }
-    return `/${targetLocale}`;
+    return { href: `/${targetLocale}`, articleSlug: segments[2] };
   }
 
-  // Category page: /[locale]/category/[slug]
   if (segments[1] === "category" && segments[2]) {
-    return `/${targetLocale}/category/${segments[2]}`;
+    return { href: `/${targetLocale}/category/${segments[2]}` };
   }
 
-  // Author page: /[locale]/author/[slug]
   if (segments[1] === "author" && segments[2]) {
-    return `/${targetLocale}/author/${segments[2]}`;
+    return { href: `/${targetLocale}/author/${segments[2]}` };
   }
 
-  // Search page: /[locale]/search
   if (segments[1] === "search") {
-    return `/${targetLocale}/search`;
+    return { href: `/${targetLocale}/search` };
   }
 
-  return `/${targetLocale}`;
+  return { href: `/${targetLocale}` };
 }
 
 export function LanguageSwitcher({
@@ -63,7 +55,42 @@ export function LanguageSwitcher({
   onNavigate,
 }: LanguageSwitcherProps) {
   const pathname = usePathname();
-  const href = resolveTargetHref(pathname, currentLocale, targetLocale);
+  const base = resolveNonArticleHref(pathname, currentLocale, targetLocale);
+  const [resolvedArticleHref, setResolvedArticleHref] = useState<string | null>(
+    null,
+  );
+
+  useEffect(() => {
+    if (!base.articleSlug) {
+      return;
+    }
+
+    let active = true;
+    const qs = new URLSearchParams({
+      locale: currentLocale,
+      target: targetLocale,
+      slug: base.articleSlug,
+    });
+
+    fetch(`/api/news/resolve-translation?${qs.toString()}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload) => {
+        if (active && payload?.href) {
+          setResolvedArticleHref(payload.href);
+        }
+      })
+      .catch(() => {
+        if (active) setResolvedArticleHref(null);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [base.articleSlug, currentLocale, targetLocale]);
+
+  const href = base.articleSlug
+    ? (resolvedArticleHref ?? base.href)
+    : base.href;
 
   return (
     <Link

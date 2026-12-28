@@ -51,6 +51,7 @@ export interface NewsArticle {
   title: string;
   excerpt: string;
   content: string[];
+  contentHtml?: string;
   blocks?: ArticleBlock[];
   tags: string[];
   authorSlug: string;

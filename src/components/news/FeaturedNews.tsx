@@ -1,4 +1,4 @@
-import { getFeaturedArticles } from "@/data/news";
+import { newsProvider } from "@/lib/data-access/news-provider";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/types/news";
 import { NewsCard } from "./NewsCard";
@@ -8,9 +8,14 @@ interface FeaturedNewsProps {
   locale: Locale;
 }
 
-export function FeaturedNews({ locale }: FeaturedNewsProps) {
+export async function FeaturedNews({ locale }: FeaturedNewsProps) {
   const dict = getDictionary(locale);
-  const { lead, supporting } = getFeaturedArticles(locale);
+  const { lead, supporting } = await newsProvider.getFeatured(locale);
+
+  if (!lead) {
+    return null;
+  }
+
   const [secondaryLead, ...compactSupporting] = supporting;
 
   return (

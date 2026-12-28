@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getBreakingArticles } from "@/data/news";
+import { newsProvider } from "@/lib/data-access/news-provider";
 import { getNavigationItems } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/types/news";
@@ -12,10 +12,10 @@ interface SiteHeaderProps {
   locale: Locale;
 }
 
-export function SiteHeader({ locale }: SiteHeaderProps) {
+export async function SiteHeader({ locale }: SiteHeaderProps) {
   const dict = getDictionary(locale);
   const navItems = getNavigationItems(locale);
-  const breakingItems = getBreakingArticles(locale);
+  const breakingItems = await newsProvider.getBreaking(locale);
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-bg">

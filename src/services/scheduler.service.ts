@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import { getCronSecret } from "@/lib/db/env";
 import { connectToDatabase } from "@/lib/db/mongoose";
 import { AppError } from "@/lib/security/errors";
@@ -90,6 +91,8 @@ export async function publishDueScheduledArticles(now = new Date()) {
         resourceId: id,
         metadata: { scheduledAt: candidate.scheduledAt },
       });
+
+      revalidatePublicContent({ slugs: updated.slug });
     }
   }
 

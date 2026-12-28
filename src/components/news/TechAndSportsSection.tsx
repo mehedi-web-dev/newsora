@@ -1,4 +1,4 @@
-import { getArticlesByCategory } from "@/data/news";
+import { newsProvider } from "@/lib/data-access/news-provider";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/types/news";
 import { NewsCard } from "./NewsCard";
@@ -8,17 +8,20 @@ interface TechAndSportsSectionProps {
   locale: Locale;
 }
 
-export function TechAndSportsSection({ locale }: TechAndSportsSectionProps) {
+export async function TechAndSportsSection({
+  locale,
+}: TechAndSportsSectionProps) {
   const dict = getDictionary(locale);
-  const techItems = getArticlesByCategory(locale, "technology");
-  const sportsItems = getArticlesByCategory(locale, "sports");
+  const [techRes, sportsRes] = await Promise.all([
+    newsProvider.getCategoryPageData(locale, "technology"),
+    newsProvider.getCategoryPageData(locale, "sports"),
+  ]);
 
-  const [techLead, ...techRest] = techItems;
-  const [sportsLead, ...sportsRest] = sportsItems;
+  const [techLead, ...techRest] = techRes.articles;
+  const [sportsLead, ...sportsRest] = sportsRes.articles;
 
   return (
     <div className="space-y-10 border-t border-border py-8">
-      {/* Technology: Tinted editorial showcase with featured-row + 2-col briefs */}
       <section
         id="technology"
         aria-labelledby="technology-heading"
@@ -49,7 +52,6 @@ export function TechAndSportsSection({ locale }: TechAndSportsSectionProps) {
         </div>
       </section>
 
-      {/* Sports: 12-col asymmetric sports desk */}
       <section id="sports" aria-labelledby="sports-heading" className="scroll-mt-32">
         <SectionHeading
           id="sports-heading"

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getTrendingArticles } from "@/data/news";
+import { newsProvider } from "@/lib/data-access/news-provider";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/types/news";
 
@@ -7,9 +7,9 @@ interface TrendingNewsProps {
   locale: Locale;
 }
 
-export function TrendingNews({ locale }: TrendingNewsProps) {
+export async function TrendingNews({ locale }: TrendingNewsProps) {
   const dict = getDictionary(locale);
-  const trending = getTrendingArticles(locale);
+  const trending = await newsProvider.getTrending(locale);
 
   return (
     <aside
@@ -26,34 +26,40 @@ export function TrendingNews({ locale }: TrendingNewsProps) {
         <p className="mt-1 text-xs text-ink-muted">{dict.sections.trendingSubtitle}</p>
       </div>
 
-      <ol className="divide-y divide-border">
-        {trending.map((article, index) => (
-          <li key={article.id} className="py-4 first:pt-4 last:pb-0">
-            <Link
-              href={`/${locale}/news/${article.slug}`}
-              className="group flex items-start gap-3.5"
-            >
-              <span className="font-serif text-2xl leading-none font-bold text-brand tabular-nums">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold">
-                  <span className="tracking-wider text-ink-muted uppercase">
-                    {dict.nav[article.category]}
-                  </span>
-                  <span className="text-border-strong" aria-hidden="true">
-                    ·
-                  </span>
-                  <span className="text-ink-muted">{article.readTime}</span>
+      {trending.length === 0 ? (
+        <p className="pt-4 text-xs text-ink-muted">
+          {dict.categoryPage.emptyDescription}
+        </p>
+      ) : (
+        <ol className="divide-y divide-border">
+          {trending.map((article, index) => (
+            <li key={article.id} className="py-4 first:pt-4 last:pb-0">
+              <Link
+                href={`/${locale}/news/${article.slug}`}
+                className="group flex items-start gap-3.5"
+              >
+                <span className="font-serif text-2xl leading-none font-bold text-brand tabular-nums">
+                  {String(index + 1).padStart(2, "0")}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold">
+                    <span className="tracking-wider text-ink-muted uppercase">
+                      {dict.nav[article.category]}
+                    </span>
+                    <span className="text-border-strong" aria-hidden="true">
+                      ·
+                    </span>
+                    <span className="text-ink-muted">{article.readTime}</span>
+                  </div>
+                  <h3 className="text-sm leading-snug font-bold text-ink transition-colors group-hover:text-brand">
+                    {article.title}
+                  </h3>
                 </div>
-                <h3 className="text-sm leading-snug font-bold text-ink transition-colors group-hover:text-brand">
-                  {article.title}
-                </h3>
-              </div>
-            </Link>
-          </li>
-        ))}
-      </ol>
+              </Link>
+            </li>
+          ))}
+        </ol>
+      )}
     </aside>
   );
 }

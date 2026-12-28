@@ -73,6 +73,15 @@ export function getCloudinaryConfig() {
   };
 }
 
+export function isDemoFallbackEnabled(): boolean {
+  const flag = process.env.ENABLE_DEMO_FALLBACK;
+  if (flag === "true") return true;
+  if (flag === "false") return false;
+  // Disabled by default in production; enabled in dev/test only when MONGODB_URI is absent
+  if (process.env.NODE_ENV === "production") return false;
+  return !process.env.MONGODB_URI;
+}
+
 export function validateProductionEnv() {
   const missing: string[] = [];
   if (!process.env.MONGODB_URI) missing.push("MONGODB_URI");

@@ -1,4 +1,4 @@
-import { getArticlesByCategory } from "@/data/news";
+import { newsProvider } from "@/lib/data-access/news-provider";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/types/news";
 import { NewsCard } from "./NewsCard";
@@ -8,12 +8,17 @@ interface CultureAndLifestyleSectionProps {
   locale: Locale;
 }
 
-export function CultureAndLifestyleSection({
+export async function CultureAndLifestyleSection({
   locale,
 }: CultureAndLifestyleSectionProps) {
   const dict = getDictionary(locale);
-  const entertainmentItems = getArticlesByCategory(locale, "entertainment");
-  const lifestyleItems = getArticlesByCategory(locale, "lifestyle");
+  const [entertainmentRes, lifestyleRes] = await Promise.all([
+    newsProvider.getCategoryPageData(locale, "entertainment"),
+    newsProvider.getCategoryPageData(locale, "lifestyle"),
+  ]);
+
+  const entertainmentItems = entertainmentRes.articles;
+  const lifestyleItems = lifestyleRes.articles;
 
   return (
     <section

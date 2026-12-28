@@ -1,4 +1,4 @@
-import { getArticlesByCategory } from "@/data/news";
+import { newsProvider } from "@/lib/data-access/news-provider";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import type { Locale } from "@/types/news";
 import { NewsCard } from "./NewsCard";
@@ -8,18 +8,25 @@ interface CategoryEditorialGridProps {
   locale: Locale;
 }
 
-export function CategoryEditorialGrid({ locale }: CategoryEditorialGridProps) {
+export async function CategoryEditorialGrid({
+  locale,
+}: CategoryEditorialGridProps) {
   const dict = getDictionary(locale);
-  const nationalItems = getArticlesByCategory(locale, "national");
-  const internationalItems = getArticlesByCategory(locale, "international");
-  const politicsItems = getArticlesByCategory(locale, "politics");
-  const businessItems = getArticlesByCategory(locale, "business");
+  const [nationalRes, internationalRes, politicsRes, businessRes] =
+    await Promise.all([
+      newsProvider.getCategoryPageData(locale, "national"),
+      newsProvider.getCategoryPageData(locale, "international"),
+      newsProvider.getCategoryPageData(locale, "politics"),
+      newsProvider.getCategoryPageData(locale, "business"),
+    ]);
 
-  const [nationalLead, ...nationalRest] = nationalItems;
+  const [nationalLead, ...nationalRest] = nationalRes.articles;
+  const internationalItems = internationalRes.articles;
+  const politicsItems = politicsRes.articles;
+  const businessItems = businessRes.articles;
 
   return (
     <div className="space-y-10 border-t border-border py-8">
-      {/* National: 12-column spotlight (featured story + horizontal supporting list) */}
       <section id="national" aria-labelledby="national-heading" className="scroll-mt-32">
         <SectionHeading
           id="national-heading"
@@ -28,26 +35,27 @@ export function CategoryEditorialGrid({ locale }: CategoryEditorialGridProps) {
           viewAllHref={`/${locale}/category/national`}
         />
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-7 lg:border-r lg:border-border lg:pr-8">
-            {nationalLead && (
+        {nationalLead ? (
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-7 lg:border-r lg:border-border lg:pr-8">
               <NewsCard article={nationalLead} locale={locale} variant="default" />
-            )}
+            </div>
+            <div className="flex flex-col justify-between lg:col-span-5">
+              {nationalRest.slice(0, 3).map((article) => (
+                <NewsCard
+                  key={article.id}
+                  article={article}
+                  locale={locale}
+                  variant="horizontal"
+                />
+              ))}
+            </div>
           </div>
-          <div className="flex flex-col justify-between lg:col-span-5">
-            {nationalRest.slice(0, 3).map((article) => (
-              <NewsCard
-                key={article.id}
-                article={article}
-                locale={locale}
-                variant="horizontal"
-              />
-            ))}
-          </div>
-        </div>
+        ) : (
+          <p className="text-sm text-ink-muted">{dict.categoryPage.emptyDescription}</p>
+        )}
       </section>
 
-      {/* International: 3-column world dispatches strip */}
       <section
         id="international"
         aria-labelledby="international-heading"
@@ -67,7 +75,6 @@ export function CategoryEditorialGrid({ locale }: CategoryEditorialGridProps) {
         </div>
       </section>
 
-      {/* Politics & Business: 2-column split with vertical editorial rule */}
       <section
         aria-label={`${dict.nav.politics} & ${dict.nav.business}`}
         className="border-t border-border pt-8"

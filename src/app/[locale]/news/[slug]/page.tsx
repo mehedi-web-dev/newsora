@@ -14,18 +14,17 @@ import { Breadcrumb } from "@/components/layout/Breadcrumb";
 import { NewsCard } from "@/components/news/NewsCard";
 import { SectionHeading } from "@/components/news/SectionHeading";
 import { TrendingNews } from "@/components/news/TrendingNews";
-import { getAuthorBySlug } from "@/data/authors";
-import {
-  getAdjacentArticles,
-  getArticleBySlug,
-  getArticleHeadings,
-  getArticlesByLocale,
-  getTranslatedArticle,
-} from "@/data/news";
+import { getArticleHeadings, getArticlesByLocale } from "@/data/news";
+import { newsProvider, resolveContentSource } from "@/lib/data-access/news-provider";
 import { isValidLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 
+export const revalidate = 60;
+
 export function generateStaticParams() {
+  if (resolveContentSource() !== "demo") {
+    return [];
+  }
   return locales.flatMap((locale) =>
     getArticlesByLocale(locale).map((article) => ({
       locale,
@@ -43,13 +42,13 @@ export async function generateMetadata({
   if (!isValidLocale(locale)) {
     return { title: "Newsora" };
   }
-  const article = getArticleBySlug(locale, slug);
+  const article = await newsProvider.getBySlug(locale, slug);
   if (!article) {
     return { title: "Not Found" };
   }
 
   const otherLocale = locale === "bn" ? "en" : "bn";
-  const translated = getTranslatedArticle(locale, slug, otherLocale);
+  const translated = await newsProvider.getTranslated(locale, slug, otherLocale);
   const languages: Record<string, string> = {
     [locale]: `/${locale}/news/${article.slug}`,
   };
@@ -93,23 +92,20 @@ export default async function NewsArticlePage({
     notFound();
   }
 
-  const article = getArticleBySlug(locale, slug);
+  const article = await newsProvider.getBySlug(locale, slug);
   if (!article) {
     notFound();
   }
 
   const dict = getDictionary(locale);
-  const authorProfile = getAuthorBySlug(article.authorSlug);
+  const [{ author: authorProfile }, { previous, next }, related] =
+    await Promise.all([
+      newsProvider.getAuthorPageData(locale, article.authorSlug),
+      newsProvider.getAdjacent(locale, article.slug),
+      newsProvider.getRelated(locale, article, 3),
+    ]);
+
   const headings = getArticleHeadings(article);
-  const { previous, next } = getAdjacentArticles(locale, article.slug);
-  const related = getArticlesByLocale(locale)
-    .filter((item) => item.slug !== article.slug && item.category === article.category)
-    .concat(
-      getArticlesByLocale(locale).filter(
-        (item) => item.slug !== article.slug && item.category !== article.category,
-      ),
-    )
-    .slice(0, 3);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -211,10 +207,14 @@ export default async function NewsArticlePage({
                       >
                         {article.author}
                       </Link>
-                      <span className="mx-1.5 text-border-strong" aria-hidden="true">
-                        ·
-                      </span>
-                      <span>{article.authorRole}</span>
+                      {article.authorRole && (
+                        <>
+                          <span className="mx-1.5 text-border-strong" aria-hidden="true">
+                            ·
+                          </span>
+                          <span>{article.authorRole}</span>
+                        </>
+                      )}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5">
                       <span className="inline-flex items-center gap-1">
@@ -268,9 +268,11 @@ export default async function NewsArticlePage({
               </figcaption>
             </figure>
 
-            <div className="mt-6 border border-border bg-surface p-3.5 text-xs leading-relaxed text-ink-secondary">
-              {dict.article.demoNotice}
-            </div>
+            {resolveContentSource() === "demo" && (
+              <div className="mt-6 border border-border bg-surface p-3.5 text-xs leading-relaxed text-ink-secondary">
+                {dict.article.demoNotice}
+              </div>
+            )}
 
             <TableOfContents title={dict.article.tocTitle} headings={headings} />
 
@@ -310,10 +312,7 @@ export default async function NewsArticlePage({
               nextLabel={dict.article.nextArticle}
             />
 
-            <section
-              aria-labelledby="related-heading"
-              className="mt-10 pt-2"
-            >
+            <section aria-labelledby="related-heading" className="mt-10 pt-2">
               <SectionHeading id="related-heading" title={dict.article.relatedHeading} />
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
                 {related.map((item) => (
