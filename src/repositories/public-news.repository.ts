@@ -85,6 +85,11 @@ function mapDocToNewsArticle(doc: RawPublishedDoc, locale: Locale): NewsArticle 
     : rawBody.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
 
   const catSlugRaw = doc.category?.slug?.en || doc.category?.slug?.bn || "national";
+  const catLabel =
+    doc.category?.name?.[locale] ||
+    doc.category?.name?.en ||
+    doc.category?.name?.bn ||
+    undefined;
   const authorSlugRaw = doc.author?.slug?.en || doc.author?.slug?.bn || "staff";
   const publishedDate = doc.publishedAt ? new Date(doc.publishedAt) : new Date();
 
@@ -93,6 +98,7 @@ function mapDocToNewsArticle(doc: RawPublishedDoc, locale: Locale): NewsArticle 
     translationKey: doc.translationKey,
     slug,
     category: catSlugRaw as CategorySlug,
+    ...(catLabel ? { categoryLabel: catLabel } : {}),
     title,
     excerpt,
     content: plainParagraphs,

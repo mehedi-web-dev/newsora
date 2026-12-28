@@ -35,9 +35,8 @@ export async function listNewsArticles(
 ) {
   await connectToDatabase();
 
-  // Public callers and requests without an editorial status always get PUBLISHED only.
   const canSeeNonPublic = Boolean(user && canReadNonPublicNews(user.role));
-  const publicOnly = !canSeeNonPublic || !params.status || params.status === "PUBLISHED";
+  const publicOnly = !canSeeNonPublic || params.status === "PUBLISHED";
 
   return findNewsPaginated({
     ...params,

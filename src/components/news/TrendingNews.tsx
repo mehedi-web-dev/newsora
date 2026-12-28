@@ -44,7 +44,7 @@ export async function TrendingNews({ locale }: TrendingNewsProps) {
                 <div className="min-w-0 flex-1">
                   <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold">
                     <span className="tracking-wider text-ink-muted uppercase">
-                      {dict.nav[article.category]}
+                      {article.categoryLabel || dict.nav[article.category] || article.category}
                     </span>
                     <span className="text-border-strong" aria-hidden="true">
                       ·

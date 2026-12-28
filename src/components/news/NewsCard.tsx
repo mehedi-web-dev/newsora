@@ -20,7 +20,8 @@ export function NewsCard({
   showExcerpt = true,
 }: NewsCardProps) {
   const dict = getDictionary(locale);
-  const categoryLabel = dict.nav[article.category];
+  const categoryLabel =
+    article.categoryLabel || dict.nav[article.category] || article.category;
   const href = `/${locale}/news/${article.slug}`;
 
   if (variant === "compact") {

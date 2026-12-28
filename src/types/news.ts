@@ -48,6 +48,7 @@ export interface NewsArticle {
   translationKey: string;
   slug: string;
   category: CategorySlug;
+  categoryLabel?: string;
   title: string;
   excerpt: string;
   content: string[];

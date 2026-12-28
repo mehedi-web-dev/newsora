@@ -149,6 +149,15 @@ describe("API Routes, Workflow & Seed Idempotency", () => {
         locale: "bn",
       }),
     );
+
+    // Authenticated editorial users requesting All Statuses (no status param) receive publicOnly: false
+    mockGetAuthenticatedUser.mockResolvedValue(editor);
+    await getNews(new Request("http://localhost:3000/api/news?page=1&limit=10"));
+    expect(mockFindNewsPaginated).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        publicOnly: false,
+      }),
+    );
   });
 
   it("runs full journalist draft -> submit -> editor approve -> publish workflow and blocks journalist publish", async () => {

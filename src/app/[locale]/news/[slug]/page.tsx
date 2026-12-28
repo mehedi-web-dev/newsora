@@ -106,6 +106,8 @@ export default async function NewsArticlePage({
     ]);
 
   const headings = getArticleHeadings(article);
+  const categoryLabel =
+    article.categoryLabel || dict.nav[article.category] || article.category;
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -163,7 +165,7 @@ export default async function NewsArticlePage({
           items={[
             { label: dict.nav.home, href: `/${locale}` },
             {
-              label: dict.nav[article.category],
+              label: categoryLabel,
               href: `/${locale}/category/${article.category}`,
             },
             { label: article.title },
@@ -177,7 +179,7 @@ export default async function NewsArticlePage({
                 href={`/${locale}/category/${article.category}`}
                 className="inline-block bg-brand px-2.5 py-0.5 text-[11px] font-bold tracking-wider text-white uppercase transition-colors hover:bg-brand-dark"
               >
-                {dict.nav[article.category]}
+                {categoryLabel}
               </Link>
 
               <h1 className="mt-3 font-serif text-3xl leading-tight font-bold text-ink sm:text-4xl">

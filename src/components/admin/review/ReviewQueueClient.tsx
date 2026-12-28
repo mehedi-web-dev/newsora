@@ -42,7 +42,9 @@ export function ReviewQueueClient() {
   const loadQueue = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/news?status=${tab}&limit=25`);
+      const res = await fetch(`/api/news?status=${tab}&limit=25`, {
+        cache: "no-store",
+      });
       const payload = await res.json();
       if (!res.ok) {
         pushToast("error", payload?.error?.message || "Failed to load review queue.");

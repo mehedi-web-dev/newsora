@@ -64,7 +64,9 @@ export function NewsListClient({
       if (author) qs.set("author", author);
       if (locale) qs.set("locale", locale);
 
-      const res = await fetch(`/api/news?${qs.toString()}`);
+      const res = await fetch(`/api/news?${qs.toString()}`, {
+        cache: "no-store",
+      });
       const payload = await res.json();
       if (!res.ok) {
         pushToast("error", payload?.error?.message || "Failed to load articles.");
