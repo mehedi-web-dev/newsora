@@ -5,6 +5,8 @@ import { handleApiError } from "@/lib/security/errors";
 import { createNewsSchema, newsQuerySchema } from "@/lib/validation/schemas";
 import { createNewsArticle, listNewsArticles } from "@/services/news.service";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);

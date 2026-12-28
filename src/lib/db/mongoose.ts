@@ -29,6 +29,9 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
       .connect(uri, {
         bufferCommands: false,
         maxPoolSize: 10,
+        minPoolSize: 1,
+        serverSelectionTimeoutMS: 5000,
+        socketTimeoutMS: 45000,
       })
       .catch((error) => {
         cache.promise = null;

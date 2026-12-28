@@ -1,9 +1,5 @@
-interface RateLimitEntry {
-  count: number;
-  resetAt: number;
-}
-
-const store = new Map<string, RateLimitEntry>();
+import { connectToDatabase } from "@/lib/db/mongoose";
+import { RateLimitModel } from "@/models/RateLimit";
 
 export interface RateLimitResult {
   allowed: boolean;
@@ -11,45 +7,45 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
-export function checkRateLimit(
+/**
+ * Distributed MongoDB-backed rate limiter safe across Vercel serverless instances.
+ * Uses a TTL index on `expiresAt` for automatic window expiration.
+ */
+export async function checkRateLimit(
   key: string,
   maxAttempts = 5,
   windowMs = 15 * 60 * 1000,
-): RateLimitResult {
-  const now = Date.now();
-  const existing = store.get(key);
+): Promise<RateLimitResult> {
+  await connectToDatabase();
+  const now = new Date();
+  const nextExpiry = new Date(now.getTime() + windowMs);
 
-  if (!existing || existing.resetAt <= now) {
-    store.set(key, { count: 1, resetAt: now + windowMs });
-    return {
-      allowed: true,
-      remaining: maxAttempts - 1,
-      retryAfterSeconds: 0,
-    };
-  }
+  // Remove expired window if TTL sweep hasn't run yet
+  await RateLimitModel.deleteOne({ key, expiresAt: { $lte: now } });
 
-  if (existing.count >= maxAttempts) {
+  const record = await RateLimitModel.findOneAndUpdate(
+    { key },
+    {
+      $inc: { count: 1 },
+      $setOnInsert: { expiresAt: nextExpiry },
+    },
+    { upsert: true, new: true },
+  );
+
+  if (record.count > maxAttempts) {
     return {
       allowed: false,
       remaining: 0,
-      retryAfterSeconds: Math.ceil((existing.resetAt - now) / 1000),
+      retryAfterSeconds: Math.max(
+        1,
+        Math.ceil((record.expiresAt.getTime() - now.getTime()) / 1000),
+      ),
     };
   }
 
-  existing.count += 1;
-  store.set(key, existing);
-
   return {
     allowed: true,
-    remaining: Math.max(0, maxAttempts - existing.count),
+    remaining: Math.max(0, maxAttempts - record.count),
     retryAfterSeconds: 0,
   };
-}
-
-export function clearRateLimit(key?: string) {
-  if (key) {
-    store.delete(key);
-  } else {
-    store.clear();
-  }
 }

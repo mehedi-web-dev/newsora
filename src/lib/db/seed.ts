@@ -22,7 +22,7 @@ export async function seedDemonstrationContent() {
 
   if (!systemOwner) {
     throw new Error(
-      "Cannot seed articles without an existing ADMIN or SUPER_ADMIN user. Run bootstrap:admin first.",
+      "Cannot seed articles without an existing ADMIN or SUPER_ADMIN user. Run npm run admin:create first.",
     );
   }
 

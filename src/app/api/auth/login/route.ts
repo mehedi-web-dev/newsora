@@ -19,7 +19,11 @@ export async function POST(request: Request) {
     const clientIp =
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       "unknown";
-    const rate = checkRateLimit(`login:${clientIp}:${email.toLowerCase()}`, 5, 15 * 60 * 1000);
+    const rate = await checkRateLimit(
+      `login:${clientIp}:${email.toLowerCase()}`,
+      5,
+      15 * 60 * 1000,
+    );
     if (!rate.allowed) {
       throw new AppError(
         429,

@@ -7,6 +7,7 @@ const serverEnvSchema = z.object({
   CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
   CLOUDINARY_API_KEY: z.string().min(1).optional(),
   CLOUDINARY_API_SECRET: z.string().min(1).optional(),
+  CRON_SECRET: z.string().min(16).optional(),
 });
 
 export function getServerEnv() {
@@ -17,6 +18,7 @@ export function getServerEnv() {
     CLOUDINARY_CLOUD_NAME: process.env.CLOUDINARY_CLOUD_NAME || undefined,
     CLOUDINARY_API_KEY: process.env.CLOUDINARY_API_KEY || undefined,
     CLOUDINARY_API_SECRET: process.env.CLOUDINARY_API_SECRET || undefined,
+    CRON_SECRET: process.env.CRON_SECRET || undefined,
   });
 }
 
@@ -24,7 +26,7 @@ export function getMongoUri(): string {
   const { MONGODB_URI } = getServerEnv();
   if (!MONGODB_URI) {
     throw new Error(
-      "MONGODB_URI environment variable is not configured. Please set it in .env.",
+      "MONGODB_URI environment variable is not configured. Please set it in your environment.",
     );
   }
   return MONGODB_URI;
@@ -39,6 +41,16 @@ export function getSessionSecret(): string {
       );
     }
     return secret || "newsora-dev-only-session-secret-change-in-prod-32";
+  }
+  return secret;
+}
+
+export function getCronSecret(): string {
+  const secret = process.env.CRON_SECRET;
+  if (!secret || secret.length < 16) {
+    throw new Error(
+      "CRON_SECRET environment variable must be configured (min 16 characters).",
+    );
   }
   return secret;
 }
@@ -58,5 +70,22 @@ export function getCloudinaryConfig() {
     cloudName: cloudName ?? "",
     apiKey: apiKey ?? "",
     apiSecret: apiSecret ?? "",
+  };
+}
+
+export function validateProductionEnv() {
+  const missing: string[] = [];
+  if (!process.env.MONGODB_URI) missing.push("MONGODB_URI");
+  if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+    missing.push("SESSION_SECRET (min 32 chars)");
+  }
+  if (!process.env.APP_URL) missing.push("APP_URL");
+  if (!process.env.CRON_SECRET || process.env.CRON_SECRET.length < 16) {
+    missing.push("CRON_SECRET (min 16 chars)");
+  }
+
+  return {
+    valid: missing.length === 0,
+    missing,
   };
 }

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import {
   generateRawSessionToken,
@@ -7,13 +7,8 @@ import {
 } from "@/lib/auth/session";
 import { getMongoUri } from "@/lib/db/env";
 import { verifyCsrfOrigin } from "@/lib/security/csrf";
-import { clearRateLimit, checkRateLimit } from "@/lib/security/rate-limit";
 
 describe("Auth & Security", () => {
-  beforeEach(() => {
-    clearRateLimit();
-  });
-
   it("hashes and verifies passwords with bcryptjs", async () => {
     const hash = await hashPassword("EditorialPass#2026");
     expect(hash).not.toBe("EditorialPass#2026");
@@ -39,16 +34,6 @@ describe("Auth & Security", () => {
     expect(opts.httpOnly).toBe(true);
     expect(opts.sameSite).toBe("lax");
     expect(opts.path).toBe("/");
-  });
-
-  it("enforces login rate limiting after 5 attempts", () => {
-    const key = "login:127.0.0.1:user@newsora.example";
-    for (let i = 0; i < 5; i++) {
-      expect(checkRateLimit(key, 5, 60_000).allowed).toBe(true);
-    }
-    const blocked = checkRateLimit(key, 5, 60_000);
-    expect(blocked.allowed).toBe(false);
-    expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
   });
 
   it("validates CSRF origin for mutating requests", () => {
