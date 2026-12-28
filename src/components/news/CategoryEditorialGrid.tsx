@@ -1,6 +1,6 @@
 import { getArticlesByCategory } from "@/data/news";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import type { CategorySlug, Locale } from "@/types/news";
+import type { Locale } from "@/types/news";
 import { NewsCard } from "./NewsCard";
 import { SectionHeading } from "./SectionHeading";
 
@@ -8,55 +8,121 @@ interface CategoryEditorialGridProps {
   locale: Locale;
 }
 
-const mainCategories: readonly CategorySlug[] = [
-  "national",
-  "international",
-  "politics",
-  "business",
-];
-
 export function CategoryEditorialGrid({ locale }: CategoryEditorialGridProps) {
   const dict = getDictionary(locale);
+  const nationalItems = getArticlesByCategory(locale, "national");
+  const internationalItems = getArticlesByCategory(locale, "international");
+  const politicsItems = getArticlesByCategory(locale, "politics");
+  const businessItems = getArticlesByCategory(locale, "business");
+
+  const [nationalLead, ...nationalRest] = nationalItems;
 
   return (
-    <section aria-label="Editorial categories" className="border-t border-border py-8">
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
-        {mainCategories.map((category) => {
-          const items = getArticlesByCategory(locale, category);
-          const [lead, ...rest] = items;
+    <div className="space-y-10 border-t border-border py-8">
+      {/* National: 12-column spotlight (featured story + horizontal supporting list) */}
+      <section id="national" aria-labelledby="national-heading" className="scroll-mt-32">
+        <SectionHeading
+          id="national-heading"
+          title={dict.nav.national}
+          viewAllLabel={dict.sections.viewAll}
+          viewAllHref={`/${locale}#national`}
+        />
 
-          return (
-            <div
-              key={category}
-              id={category}
-              className="scroll-mt-32 border-b border-border pb-6 md:border-b-0 md:pb-0"
-            >
-              <SectionHeading
-                title={dict.nav[category]}
-                viewAllLabel={dict.sections.viewAll}
-                viewAllHref={`/${locale}#${category}`}
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-7 lg:border-r lg:border-border lg:pr-8">
+            {nationalLead && (
+              <NewsCard article={nationalLead} locale={locale} variant="default" />
+            )}
+          </div>
+          <div className="flex flex-col justify-between lg:col-span-5">
+            {nationalRest.slice(0, 3).map((article) => (
+              <NewsCard
+                key={article.id}
+                article={article}
+                locale={locale}
+                variant="horizontal"
               />
+            ))}
+          </div>
+        </div>
+      </section>
 
-              {lead && (
-                <div className="mb-4">
-                  <NewsCard article={lead} locale={locale} />
-                </div>
-              )}
+      {/* International: 3-column world dispatches strip */}
+      <section
+        id="international"
+        aria-labelledby="international-heading"
+        className="scroll-mt-32 border-t border-border pt-8"
+      >
+        <SectionHeading
+          id="international-heading"
+          title={dict.nav.international}
+          viewAllLabel={dict.sections.viewAll}
+          viewAllHref={`/${locale}#international`}
+        />
 
-              <div className="flex flex-col">
-                {rest.slice(0, 3).map((article) => (
-                  <NewsCard
-                    key={article.id}
-                    article={article}
-                    locale={locale}
-                    variant="compact"
-                  />
-                ))}
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {internationalItems.slice(0, 3).map((article) => (
+            <NewsCard key={article.id} article={article} locale={locale} />
+          ))}
+        </div>
+      </section>
+
+      {/* Politics & Business: 2-column split with vertical editorial rule */}
+      <section
+        aria-label={`${dict.nav.politics} & ${dict.nav.business}`}
+        className="border-t border-border pt-8"
+      >
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+          <div
+            id="politics"
+            className="scroll-mt-32 md:border-r md:border-border md:pr-8"
+          >
+            <SectionHeading
+              title={dict.nav.politics}
+              viewAllLabel={dict.sections.viewAll}
+              viewAllHref={`/${locale}#politics`}
+            />
+            {politicsItems[0] && (
+              <div className="mb-4">
+                <NewsCard article={politicsItems[0]} locale={locale} />
               </div>
+            )}
+            <div className="flex flex-col">
+              {politicsItems.slice(1, 3).map((article) => (
+                <NewsCard
+                  key={article.id}
+                  article={article}
+                  locale={locale}
+                  variant="compact"
+                />
+              ))}
             </div>
-          );
-        })}
-      </div>
-    </section>
+          </div>
+
+          <div id="business" className="scroll-mt-32">
+            <SectionHeading
+              title={dict.nav.business}
+              viewAllLabel={dict.sections.viewAll}
+              viewAllHref={`/${locale}#business`}
+            />
+            {businessItems[0] && (
+              <div className="mb-4">
+                <NewsCard article={businessItems[0]} locale={locale} />
+              </div>
+            )}
+            <div className="flex flex-col">
+              {businessItems.slice(1, 3).map((article) => (
+                <NewsCard
+                  key={article.id}
+                  article={article}
+                  locale={locale}
+                  variant="compact"
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

@@ -14,9 +14,9 @@ export function TrendingNews({ locale }: TrendingNewsProps) {
   return (
     <aside
       aria-labelledby="trending-heading"
-      className="border border-border bg-surface p-5"
+      className="border border-border border-t-2 border-t-brand bg-surface p-5 sm:p-6"
     >
-      <div className="border-b-2 border-ink pb-3">
+      <div className="border-b border-border-strong pb-3.5">
         <div className="flex items-center gap-2">
           <span className="inline-block h-4 w-1.5 bg-brand" aria-hidden="true" />
           <h2 id="trending-heading" className="font-serif text-xl font-bold text-ink">
@@ -28,7 +28,7 @@ export function TrendingNews({ locale }: TrendingNewsProps) {
 
       <ol className="divide-y divide-border">
         {trending.map((article, index) => (
-          <li key={article.id} className="py-3.5 first:pt-4 last:pb-0">
+          <li key={article.id} className="py-4 first:pt-4 last:pb-0">
             <Link
               href={`/${locale}/news/${article.slug}`}
               className="group flex items-start gap-3.5"
@@ -37,9 +37,15 @@ export function TrendingNews({ locale }: TrendingNewsProps) {
                 {String(index + 1).padStart(2, "0")}
               </span>
               <div className="min-w-0 flex-1">
-                <span className="mb-1 block text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
-                  {dict.nav[article.category]}
-                </span>
+                <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] font-semibold">
+                  <span className="tracking-wider text-ink-muted uppercase">
+                    {dict.nav[article.category]}
+                  </span>
+                  <span className="text-border-strong" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="text-ink-muted">{article.readTime}</span>
+                </div>
                 <h3 className="text-sm leading-snug font-bold text-ink transition-colors group-hover:text-brand">
                   {article.title}
                 </h3>

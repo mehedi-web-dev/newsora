@@ -13,10 +13,10 @@ export function SiteFooter({ locale }: SiteFooterProps) {
 
   return (
     <footer id="footer" className="border-t-4 border-brand bg-ink text-white">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
+      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8 lg:py-14">
+        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-12">
           {/* Brand */}
-          <div className="lg:col-span-1">
+          <div className="sm:col-span-2 lg:col-span-4">
             <Link href={`/${locale}`} className="inline-flex items-baseline gap-2">
               <span className="font-serif text-2xl font-bold tracking-tight text-white">
                 {dict.brand.name}
@@ -52,7 +52,7 @@ export function SiteFooter({ locale }: SiteFooterProps) {
           </div>
 
           {/* Categories */}
-          <div>
+          <div className="lg:col-span-3">
             <h2 className="border-b border-neutral-800 pb-2 text-xs font-bold tracking-wider text-neutral-400 uppercase">
               {dict.footer.sectionsTitle}
             </h2>
@@ -71,7 +71,7 @@ export function SiteFooter({ locale }: SiteFooterProps) {
           </div>
 
           {/* Navigation & Policies */}
-          <div>
+          <div className="lg:col-span-2">
             <h2 className="border-b border-neutral-800 pb-2 text-xs font-bold tracking-wider text-neutral-400 uppercase">
               {dict.footer.aboutTitle}
             </h2>
@@ -102,7 +102,7 @@ export function SiteFooter({ locale }: SiteFooterProps) {
           </div>
 
           {/* Contact */}
-          <div>
+          <div className="lg:col-span-3">
             <h2 className="border-b border-neutral-800 pb-2 text-xs font-bold tracking-wider text-neutral-400 uppercase">
               {dict.footer.contactTitle}
             </h2>

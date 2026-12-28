@@ -426,6 +426,44 @@ const enArticles: NewsArticle[] = [
     imageAlt: "Editorial illustration of urban architecture",
     imageCaption: "Pedestrian-friendly market redesign (Demonstration Visual).",
   },
+  {
+    id: "en-21",
+    slug: "regional-folk-instrument-archive-recording",
+    category: "entertainment",
+    title:
+      "Acoustic archive records disappearing riverine folk instruments across six districts",
+    excerpt:
+      "Sound engineers and ethnomusicologists are preserving lossless performances for public university listening rooms.",
+    content: [
+      "Demonstration Report — Field recordists have documented forty-two traditional string and percussion performances in an open-access digital sound collection.",
+    ],
+    author: "Tasfia Ahmed",
+    authorRole: "Arts & Culture Desk",
+    publishedAt: "13 hours ago",
+    readTime: "3 min read",
+    image: "/images/news/culture-literature.svg",
+    imageAlt: "Editorial illustration of cultural heritage",
+    imageCaption: "Acoustic folk heritage preservation project (Demonstration Visual).",
+  },
+  {
+    id: "en-22",
+    slug: "community-rooftop-composting-neighborhood-guide",
+    category: "lifestyle",
+    title:
+      "Apartment cooperatives adopt modular rooftop composting to supply terrace gardens",
+    excerpt:
+      "Simple aerated bins are cutting household kitchen waste while enriching urban soil beds.",
+    content: [
+      "Demonstration Report — Neighborhood housing associations are sharing low-odor composting blueprints tailored for compact residential rooftops.",
+    ],
+    author: "Raisa Kabir",
+    authorRole: "Urban Living Desk",
+    publishedAt: "14 hours ago",
+    readTime: "2 min read",
+    image: "/images/news/climate-delta.svg",
+    imageAlt: "Editorial illustration of sustainable urban greenery",
+    imageCaption: "Community rooftop composting initiative (Demonstration Visual).",
+  },
 ];
 
 const bnArticles: NewsArticle[] = [
@@ -838,6 +876,44 @@ const bnArticles: NewsArticle[] = [
     image: "/images/news/urban-lifestyle.svg",
     imageAlt: "নগর স্থাপত্যের সম্পাদকীয় চিত্র",
     imageCaption: "পথচারীবান্ধব বাজার পুনর্নকশা (নমুনা ভিজ্যুয়াল)।",
+  },
+  {
+    id: "bn-21",
+    slug: "regional-folk-instrument-archive-recording",
+    category: "entertainment",
+    title:
+      "ছয় জেলার বিলুপ্তপ্রায় লোকবাদ্যযন্ত্র সংরক্ষণে শব্দ আর্কাইভের উদ্যোগ",
+    excerpt:
+      "বিশ্ববিদ্যালয়ের শ্রবণকক্ষের জন্য ঐতিহ্যবাহী তার ও তালবাদ্যের উচ্চমানের রেকর্ডিং সংগ্রহ করছেন গবেষকরা।",
+    content: [
+      "নমুনা প্রতিবেদন — একটি উন্মুক্ত ডিজিটাল শব্দ সংগ্রহশালার জন্য মাঠপর্যায় থেকে বেয়াল্লিশটি ঐতিহ্যবাহী লোকসংগীত পরিবেশনা ধারণ করা হয়েছে।",
+    ],
+    author: "তাসফিয়া আহমেদ",
+    authorRole: "শিল্প ও সংস্কৃতি ডেস্ক",
+    publishedAt: "১৩ ঘণ্টা আগে",
+    readTime: "৩ মিনিট পাঠ",
+    image: "/images/news/culture-literature.svg",
+    imageAlt: "সাংস্কৃতিক ঐতিহ্যের সম্পাদকীয় চিত্র",
+    imageCaption: "লোকবাদ্যযন্ত্র সংরক্ষণ প্রকল্প (নমুনা ভিজ্যুয়াল)।",
+  },
+  {
+    id: "bn-22",
+    slug: "community-rooftop-composting-neighborhood-guide",
+    category: "lifestyle",
+    title:
+      "ছাদবাগানের সার তৈরিতে মডুলার কম্পোস্টিং চালু করছে আবাসিক সমবায়গুলো",
+    excerpt:
+      "সহজ বায়ুচলাচলযুক্ত পাত্র ব্যবহার করে গৃহস্থালি জৈব বর্জ্য কমিয়ে ছাদের মাটি উর্বর করা হচ্ছে।",
+    content: [
+      "নমুনা প্রতিবেদন — ছোট আবাসিক ছাদের উপযোগী গন্ধহীন কম্পোস্ট তৈরির নকশা নিজেদের মধ্যে ভাগ করে নিচ্ছে স্থানীয় গৃহায়ণ সমিতিগুলো।",
+    ],
+    author: "রাইসা কবির",
+    authorRole: "নগর জীবন ডেস্ক",
+    publishedAt: "১৪ ঘণ্টা আগে",
+    readTime: "২ মিনিট পাঠ",
+    image: "/images/news/climate-delta.svg",
+    imageAlt: "টেকসই নগর সবুজায়নের সম্পাদকীয় চিত্র",
+    imageCaption: "কমিউনিটি ছাদ কম্পোস্টিং উদ্যোগ (নমুনা ভিজ্যুয়াল)।",
   },
 ];
 

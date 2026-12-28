@@ -22,9 +22,11 @@ export function FeaturedNews({ locale }: FeaturedNewsProps) {
           <NewsCard article={lead} locale={locale} variant="lead" priority />
         </div>
 
-        <div className="flex flex-col gap-5 lg:col-span-5">
+        <div className="flex flex-col gap-6 lg:col-span-5">
           {secondaryLead && (
-            <NewsCard article={secondaryLead} locale={locale} variant="default" />
+            <div className="border-b border-border pb-5">
+              <NewsCard article={secondaryLead} locale={locale} variant="default" />
+            </div>
           )}
 
           <div className="flex flex-col">

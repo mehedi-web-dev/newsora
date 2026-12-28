@@ -24,7 +24,7 @@ export function NewsletterSection({ copy }: NewsletterSectionProps) {
       className="scroll-mt-32 border-t border-border bg-surface py-10 sm:py-12"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 items-center gap-8 border border-border-strong bg-bg p-6 sm:p-8 lg:grid-cols-12">
+        <div className="grid grid-cols-1 items-center gap-8 border border-border-strong border-t-2 border-t-brand bg-bg p-5 sm:p-8 lg:grid-cols-12 lg:p-10">
           <div className="lg:col-span-7">
             <div className="inline-flex items-center gap-2 text-xs font-bold tracking-wider text-brand uppercase">
               <MailIcon className="h-4 w-4" />
