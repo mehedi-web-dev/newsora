@@ -35,6 +35,8 @@ export function ReviewQueueClient() {
   const [previewItem, setPreviewItem] = useState<ReviewArticle | null>(null);
   const [rejectTarget, setRejectTarget] = useState<ReviewArticle | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [scheduleTarget, setScheduleTarget] = useState<ReviewArticle | null>(null);
+  const [scheduleDateTime, setScheduleDateTime] = useState("");
   const [busyId, setBusyId] = useState<string | null>(null);
 
   const loadQueue = useCallback(async () => {
@@ -61,6 +63,38 @@ export function ReviewQueueClient() {
     }, 0);
     return () => clearTimeout(id);
   }, [loadQueue]);
+
+  async function handleSchedule(e: React.FormEvent) {
+    e.preventDefault();
+    if (!scheduleTarget || !scheduleDateTime) {
+      pushToast("error", "Please select a future date and time.");
+      return;
+    }
+
+    setBusyId(scheduleTarget._id);
+    try {
+      const res = await fetch(`/api/news/${scheduleTarget._id}/schedule`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          scheduledAt: new Date(scheduleDateTime).toISOString(),
+        }),
+      });
+      const payload = await res.json();
+      if (!res.ok) {
+        pushToast("error", payload?.error?.message || "Failed to schedule article.");
+        return;
+      }
+      pushToast("success", "Article scheduled for future publication.");
+      setScheduleTarget(null);
+      setScheduleDateTime("");
+      loadQueue();
+    } catch {
+      pushToast("error", "Network error.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   async function runAction(id: string, action: "approve" | "publish") {
     setBusyId(id);
@@ -209,14 +243,25 @@ export function ReviewQueueClient() {
                 )}
 
                 {tab === "APPROVED" && (
-                  <AdminButton
-                    type="button"
-                    size="sm"
-                    disabled={busyId === item._id}
-                    onClick={() => runAction(item._id, "publish")}
-                  >
-                    Publish Live
-                  </AdminButton>
+                  <>
+                    <AdminButton
+                      type="button"
+                      variant="secondary"
+                      size="sm"
+                      disabled={busyId === item._id}
+                      onClick={() => setScheduleTarget(item)}
+                    >
+                      Schedule
+                    </AdminButton>
+                    <AdminButton
+                      type="button"
+                      size="sm"
+                      disabled={busyId === item._id}
+                      onClick={() => runAction(item._id, "publish")}
+                    >
+                      Publish Live
+                    </AdminButton>
+                  </>
                 )}
               </div>
             </div>
@@ -317,6 +362,49 @@ export function ReviewQueueClient() {
               </AdminButton>
               <AdminButton type="submit" disabled={busyId === rejectTarget._id}>
                 Submit Feedback
+              </AdminButton>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {scheduleTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Schedule article"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+        >
+          <form
+            onSubmit={handleSchedule}
+            className="w-full max-w-md border border-border-strong border-t-4 border-t-brand bg-bg p-6"
+          >
+            <h3 className="font-serif text-xl font-bold text-ink">
+              Schedule Publication
+            </h3>
+            <p className="mt-1 text-xs text-ink-muted">
+              Choose a future date and time for automatic publishing.
+            </p>
+            <input
+              type="datetime-local"
+              required
+              value={scheduleDateTime}
+              onChange={(e) => setScheduleDateTime(e.target.value)}
+              className="mt-4 h-10 w-full border border-border-strong bg-bg px-3 text-sm text-ink focus:border-brand focus:outline-none"
+            />
+            <div className="mt-4 flex justify-end gap-2">
+              <AdminButton
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setScheduleTarget(null);
+                  setScheduleDateTime("");
+                }}
+              >
+                Cancel
+              </AdminButton>
+              <AdminButton type="submit" disabled={busyId === scheduleTarget._id}>
+                Confirm Schedule
               </AdminButton>
             </div>
           </form>

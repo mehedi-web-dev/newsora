@@ -232,6 +232,7 @@ export async function transitionNewsWorkflow(
   action: WorkflowAction,
   user: AuthUser,
   note?: string,
+  scheduledAtIso?: string,
 ) {
   await connectToDatabase();
   const article = await NewsModel.findById(id);
@@ -277,6 +278,23 @@ export async function transitionNewsWorkflow(
       article.reviewStatus = "REJECTED";
       article.rejectionReason = note;
       break;
+    case "schedule": {
+      if (!scheduledAtIso) {
+        throw new AppError(400, "MISSING_SCHEDULE_DATE", "scheduledAt is required.");
+      }
+      const targetDate = new Date(scheduledAtIso);
+      if (Number.isNaN(targetDate.getTime()) || targetDate.getTime() <= Date.now()) {
+        throw new AppError(
+          400,
+          "INVALID_SCHEDULE_DATE",
+          "scheduledAt must be a valid future date.",
+        );
+      }
+      article.status = "SCHEDULED";
+      article.reviewStatus = "APPROVED";
+      article.scheduledAt = targetDate;
+      break;
+    }
     case "publish":
       article.status = "PUBLISHED";
       article.reviewStatus = "APPROVED";

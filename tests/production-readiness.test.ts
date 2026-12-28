@@ -66,8 +66,10 @@ vi.mock("@/models/News", () => ({
 }));
 
 import { GET as cronPublishGet } from "@/app/api/cron/publish-scheduled/route";
+import robots from "@/app/robots";
 import { provisionInitialSuperAdmin } from "@/lib/auth/create-admin";
 import { validateProductionEnv } from "@/lib/db/env";
+import { canTransitionArticleStatus } from "@/lib/permissions/rbac";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import {
   publishDueScheduledArticles,
@@ -194,5 +196,12 @@ describe("Phase 6 Production Readiness", () => {
 
     if (prevMongo !== undefined) process.env.MONGODB_URI = prevMongo;
     if (prevSecret !== undefined) process.env.SESSION_SECRET = prevSecret;
+  });
+
+  it("configures robots.txt rules and allows scheduling from APPROVED", () => {
+    const robotsConfig = robots();
+    expect(robotsConfig.sitemap).toContain("/sitemap.xml");
+    expect(canTransitionArticleStatus("APPROVED", "schedule")).toBe(true);
+    expect(canTransitionArticleStatus("DRAFT", "schedule")).toBe(false);
   });
 });
