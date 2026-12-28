@@ -4,6 +4,7 @@ import { connectToDatabase } from "@/lib/db/mongoose";
 import { canDeleteMedia, canUploadMedia } from "@/lib/permissions/rbac";
 import { AppError } from "@/lib/security/errors";
 import { MediaModel } from "@/models/Media";
+import { NewsModel } from "@/models/News";
 import { recordAuditLog } from "@/services/audit.service";
 import type { AuthUser } from "@/types/backend";
 
@@ -131,6 +132,19 @@ export async function deleteMediaRecord(id: string, user: AuthUser) {
 
   if (!canDeleteMedia(user, String(media.uploadedBy))) {
     throw new AppError(403, "FORBIDDEN", "Cannot delete another user's media asset.");
+  }
+
+  const referencedInPublished = await NewsModel.countDocuments({
+    status: "PUBLISHED",
+    $or: [{ featuredImage: media.secureUrl }, { featuredImage: media.url }],
+  });
+
+  if (referencedInPublished > 0) {
+    throw new AppError(
+      409,
+      "MEDIA_IN_USE",
+      "Cannot delete media asset still referenced by published articles.",
+    );
   }
 
   await media.deleteOne();
