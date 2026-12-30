@@ -73,6 +73,7 @@ import robots from "@/app/robots";
 import { provisionInitialSuperAdmin } from "@/lib/auth/create-admin";
 import { getMongoUri, validateProductionEnv } from "@/lib/db/env";
 import { loadLocalEnv } from "@/lib/db/load-env";
+import { runPreflightCheck } from "@/lib/db/preflight";
 import { canTransitionArticleStatus } from "@/lib/permissions/rbac";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 import {
@@ -197,6 +198,12 @@ describe("Phase 6 Production Readiness", () => {
     const check = validateProductionEnv();
     expect(check.valid).toBe(false);
     expect(check.missing).toContain("MONGODB_URI");
+
+    const preflight = runPreflightCheck();
+    expect(preflight.ready).toBe(false);
+    expect(
+      preflight.checks.find((c) => c.name === "MONGODB_URI")?.status,
+    ).toBe("MISSING");
 
     if (prevMongo !== undefined) process.env.MONGODB_URI = prevMongo;
     if (prevSecret !== undefined) process.env.SESSION_SECRET = prevSecret;

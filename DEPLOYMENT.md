@@ -27,6 +27,13 @@ Configure these variables in Vercel (**Project Settings → Environment Variable
 | `CLOUDINARY_CLOUD_NAME` | For Media | Cloudinary cloud name |
 | `CLOUDINARY_API_KEY` | For Media | Cloudinary API key |
 | `CLOUDINARY_API_SECRET` | For Media | Server-side only; never prefix with `NEXT_PUBLIC_` |
+| `ENABLE_DEMO_FALLBACK` | Yes | Set to `false` in Production and Preview |
+
+Run the secret-free preflight check locally before provisioning:
+
+```bash
+npm run env:check
+```
 
 ## 4. Secure Initial Super Admin Provisioning
 
@@ -94,6 +101,7 @@ npm run seed
 
 - Vercel automatically sends `Authorization: Bearer <CRON_SECRET>` when invoking `/api/cron/publish-scheduled`.
 - Only articles with `status: "SCHEDULED"` and `reviewStatus: "APPROVED"` whose `scheduledAt <= now` are atomically transitioned to `PUBLISHED`.
+- **Vercel Plan Note:** A `*/5 * * * *` schedule requires **Vercel Pro**. On the **Vercel Hobby** plan, cron jobs are restricted to once per day (adjust `vercel.json` to `0 0 * * *` if deploying on Hobby).
 
 ## 11. First Deployment Procedure
 
@@ -114,6 +122,33 @@ npm run seed
 
 - Enable **Atlas Continuous Backups** (point-in-time recovery) on your production cluster.
 - Retain `AuditLog` and `Media` metadata records; before restoring a snapshot, verify `SystemSetupLock` and active `Session` collections.
+
+---
+
+## 14. Preview Deployment Verification Checklist
+
+Before promoting to Production, deploy a **Vercel Preview** using a separate staging/preview Atlas database and rotated Preview secrets:
+
+- [ ] `/bn` and `/en` homepages load with `200 OK` and `html[lang]` set properly
+- [ ] Article detail pages (`/bn/news/[slug]`, `/en/news/[slug]`) render sanitized content, images, and JSON-LD
+- [ ] Category archives and `/[locale]/search?q=...` return accurate published-only results
+- [ ] `/admin/login` authenticates and redirects unauthenticated `/admin` requests
+- [ ] Session cookies are `HttpOnly`, `Secure`, `SameSite=Lax`
+- [ ] Bilingual draft → submit → approve → publish workflow updates public pages
+- [ ] Cloudinary signed upload & `409 MEDIA_IN_USE` deletion protection work
+- [ ] Scheduled publishing rejects past dates (`400`) and transitions future dates to `SCHEDULED`
+- [ ] `/sitemap.xml` and `/robots.txt` return valid output using Preview `APP_URL`
+- [ ] Responsive layouts verified at `320px`, `375px`, `768px`, `1024px`, `1280px`, `1440px`
+
+## 15. Production Launch Checklist (Requires Explicit Operator Approval)
+
+- [ ] Dedicated Production MongoDB Atlas cluster with `0.0.0.0/0` (or Private Endpoint) and least-privilege `readWrite` user
+- [ ] Independent Production `SESSION_SECRET` (32+ chars) and `CRON_SECRET` (32+ chars) — rotated and distinct from local/preview
+- [ ] `APP_URL` set to canonical `https://` production domain and `ENABLE_DEMO_FALLBACK=false`
+- [ ] Production Cloudinary credentials configured (`CLOUDINARY_API_SECRET` server-side only)
+- [ ] Initial Production `SUPER_ADMIN` provisioned once via `npm run admin:create` against Production `MONGODB_URI`
+- [ ] Vercel Cron schedule (`vercel.json`) verified against target Vercel plan (Pro for `*/5 * * * *`)
+- [ ] Atlas Continuous Backups enabled and Vercel instant rollback target identified
 
 ---
 
