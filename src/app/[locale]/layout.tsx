@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Newsreader, Noto_Sans_Bengali } from "next/font/goog
 import { notFound } from "next/navigation";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { getAppUrl } from "@/lib/db/env";
 import { isValidLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import "../globals.css";
@@ -46,7 +47,7 @@ export async function generateMetadata({
   const dict = getDictionary(locale);
   const otherLocale = locale === "bn" ? "en" : "bn";
   return {
-    metadataBase: new URL("https://newsora.example"),
+    metadataBase: new URL(getAppUrl()),
     title: {
       default: `${dict.brand.name} — ${dict.brand.tagline}`,
       template: `%s | ${dict.brand.name}`,

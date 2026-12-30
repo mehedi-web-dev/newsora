@@ -66,6 +66,7 @@ export async function generateMetadata({
     },
     openGraph: {
       type: "article",
+      url: `/${locale}/news/${article.slug}`,
       title: article.title,
       description: article.excerpt,
       publishedTime: article.publishedIso,
