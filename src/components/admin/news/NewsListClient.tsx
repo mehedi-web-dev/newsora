@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   AdminButton,
@@ -16,6 +16,8 @@ import { useToast } from "@/components/admin/ui/ToastProvider";
 import type { EditorOptionItem } from "@/components/admin/editor/NewsEditorForm";
 import { ARTICLE_STATUSES } from "@/types/backend";
 
+const REQUEST_TIMEOUT_MS = 15000;
+
 interface NewsRow {
   _id: string;
   title?: { bn?: string; en?: string };
@@ -25,6 +27,29 @@ interface NewsRow {
   updatedAt?: string;
   category?: { name?: { bn?: string; en?: string } };
   author?: { name?: { bn?: string; en?: string } };
+}
+
+interface NewsApiPayload {
+  data?: NewsRow[];
+  pagination?: {
+    page?: number;
+    limit?: number;
+    total?: number;
+    totalPages?: number;
+  };
+  error?: {
+    code?: string;
+    message?: string;
+  };
+}
+
+function parseJsonSafely(rawText: string): NewsApiPayload | null {
+  if (!rawText.trim()) return null;
+  try {
+    return JSON.parse(rawText) as NewsApiPayload;
+  } catch {
+    return null;
+  }
 }
 
 export function NewsListClient({
@@ -39,6 +64,7 @@ export function NewsListClient({
   const { pushToast } = useToast();
   const [items, setItems] = useState<NewsRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [search, setSearch] = useState("");
@@ -50,8 +76,28 @@ export function NewsListClient({
   const [deleteTarget, setDeleteTarget] = useState<NewsRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const requestIdRef = useRef(0);
+
+  const hasActiveFilters = Boolean(
+    search.trim() || status || category || author || locale,
+  );
+
   const loadNews = useCallback(async () => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const currentRequestId = ++requestIdRef.current;
+
+    let timedOut = false;
+    const timeoutId = window.setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, REQUEST_TIMEOUT_MS);
+
     setLoading(true);
+    setError(null);
+
     try {
       const qs = new URLSearchParams({
         page: String(page),
@@ -66,20 +112,55 @@ export function NewsListClient({
 
       const res = await fetch(`/api/news?${qs.toString()}`, {
         cache: "no-store",
+        signal: controller.signal,
       });
-      const payload = await res.json();
+      const rawText = await res.text();
+      const payload = parseJsonSafely(rawText);
+
+      if (currentRequestId !== requestIdRef.current) return;
+
       if (!res.ok) {
-        pushToast("error", payload?.error?.message || "Failed to load articles.");
+        const message =
+          res.status === 401
+            ? "Your admin session has expired. Please sign in again."
+            : payload?.error?.message ||
+              `Failed to load articles (HTTP ${res.status}).`;
+        setError(message);
         setItems([]);
+        setTotalPages(1);
+        pushToast("error", message);
         return;
       }
 
-      setItems(payload.data ?? []);
-      setTotalPages(payload.pagination?.totalPages ?? 1);
-    } catch {
-      pushToast("error", "Unable to reach /api/news.");
+      if (!payload || !Array.isArray(payload.data)) {
+        const message = "Received an unexpected response from /api/news.";
+        setError(message);
+        setItems([]);
+        setTotalPages(1);
+        pushToast("error", message);
+        return;
+      }
+
+      setItems(payload.data);
+      setTotalPages(Math.max(1, payload.pagination?.totalPages ?? 1));
+    } catch (err) {
+      if (currentRequestId !== requestIdRef.current) return;
+      if (err instanceof DOMException && err.name === "AbortError" && !timedOut) {
+        return;
+      }
+
+      const message = timedOut
+        ? "Request timed out while loading articles. Please try again."
+        : "Unable to reach /api/news. Check your connection and try again.";
+      setError(message);
+      setItems([]);
+      setTotalPages(1);
+      pushToast("error", message);
     } finally {
-      setLoading(false);
+      window.clearTimeout(timeoutId);
+      if (currentRequestId === requestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [page, sort, search, status, category, author, locale, pushToast]);
 
@@ -87,8 +168,21 @@ export function NewsListClient({
     const id = setTimeout(() => {
       void loadNews();
     }, 0);
-    return () => clearTimeout(id);
+    return () => {
+      clearTimeout(id);
+      abortControllerRef.current?.abort();
+    };
   }, [loadNews]);
+
+  function clearFilters() {
+    setSearch("");
+    setStatus("");
+    setCategory("");
+    setAuthor("");
+    setLocale("");
+    setSort("newest");
+    setPage(1);
+  }
 
   async function handleConfirmDelete() {
     if (!deleteTarget) return;
@@ -190,17 +284,65 @@ export function NewsListClient({
 
       {loading ? (
         <TableSkeleton rows={6} />
+      ) : error ? (
+        <div
+          role="alert"
+          className="border border-brand/40 bg-bg p-6 text-center"
+        >
+          <h3 className="font-serif text-lg font-bold text-ink">
+            Unable to load articles
+          </h3>
+          <p className="mx-auto mt-1.5 max-w-md text-sm text-ink-secondary">
+            {error}
+          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+            <AdminButton
+              type="button"
+              variant="primary"
+              onClick={() => void loadNews()}
+            >
+              Retry
+            </AdminButton>
+            {error.includes("session has expired") && (
+              <Link
+                href="/admin/login"
+                className="inline-flex h-10 items-center border border-border-strong px-4 text-xs font-bold text-ink uppercase hover:border-ink"
+              >
+                Sign In
+              </Link>
+            )}
+          </div>
+        </div>
       ) : items.length === 0 ? (
         <EmptyState
-          title="No articles match your filters"
-          description="Create a new editorial draft or adjust your search and filter criteria."
+          title={
+            hasActiveFilters
+              ? "No articles match your filters"
+              : "No articles found"
+          }
+          description={
+            hasActiveFilters
+              ? "Adjust your search or filter criteria, or create a new editorial draft."
+              : "The editorial database currently has no articles. Write your first article to get started."
+          }
           action={
-            <Link
-              href="/admin/news/create"
-              className="inline-flex h-10 items-center bg-brand px-4 text-xs font-bold text-white uppercase"
-            >
-              + Write Article
-            </Link>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {hasActiveFilters && (
+                <AdminButton
+                  type="button"
+                  variant="secondary"
+                  onClick={clearFilters}
+                >
+                  Clear Filters
+                </AdminButton>
+              )}
+              <Link
+                href="/admin/news/create"
+                className="inline-flex h-10 items-center bg-brand px-4 text-xs font-bold text-white uppercase"
+              >
+                + Write Article
+              </Link>
+            </div>
           }
         />
       ) : (

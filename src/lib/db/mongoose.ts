@@ -22,6 +22,14 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
     return cache.conn;
   }
 
+  if (
+    mongoose.connection.readyState === 0 ||
+    mongoose.connection.readyState === 3
+  ) {
+    cache.conn = null;
+    cache.promise = null;
+  }
+
   const uri = getMongoUri();
 
   if (!cache.promise) {
@@ -29,8 +37,8 @@ export async function connectToDatabase(): Promise<typeof mongoose> {
       .connect(uri, {
         bufferCommands: false,
         maxPoolSize: 10,
-        minPoolSize: 1,
-        serverSelectionTimeoutMS: 5000,
+        minPoolSize: 0,
+        serverSelectionTimeoutMS: 10000,
         socketTimeoutMS: 45000,
       })
       .catch((error) => {

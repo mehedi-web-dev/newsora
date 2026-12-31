@@ -1,3 +1,5 @@
+import "@/models/Author";
+import "@/models/Category";
 import { NewsModel } from "@/models/News";
 import type { ArticleStatus } from "@/types/backend";
 

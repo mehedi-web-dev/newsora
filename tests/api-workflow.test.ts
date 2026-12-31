@@ -270,4 +270,56 @@ describe("API Routes, Workflow & Seed Idempotency", () => {
     expect(second.articlesProcessed).toBe(23);
     expect(mockNewsUpsert).toHaveBeenCalledTimes(46);
   });
+
+  it("supports pagination, empty results, and all-status filtering on GET /api/news for authenticated editors", async () => {
+    mockGetAuthenticatedUser.mockResolvedValue(editor);
+    mockFindNewsPaginated.mockResolvedValue({
+      data: [],
+      pagination: { page: 2, limit: 10, total: 0, totalPages: 1 },
+    });
+
+    const emptyRes = await getNews(
+      new Request("http://localhost:3000/api/news?page=2&limit=10&sort=oldest"),
+    );
+    expect(emptyRes.status).toBe(200);
+    const emptyBody = await emptyRes.json();
+    expect(emptyBody.data).toEqual([]);
+    expect(emptyBody.pagination).toEqual({
+      page: 2,
+      limit: 10,
+      total: 0,
+      totalPages: 1,
+    });
+    expect(mockFindNewsPaginated).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        page: 2,
+        limit: 10,
+        sort: "oldest",
+        publicOnly: false,
+      }),
+    );
+
+    const statuses = [
+      "DRAFT",
+      "PENDING_REVIEW",
+      "APPROVED",
+      "PUBLISHED",
+      "REJECTED",
+      "SCHEDULED",
+      "ARCHIVED",
+    ] as const;
+
+    for (const status of statuses) {
+      const res = await getNews(
+        new Request(`http://localhost:3000/api/news?page=1&limit=10&status=${status}`),
+      );
+      expect(res.status).toBe(200);
+      expect(mockFindNewsPaginated).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          status,
+          publicOnly: status === "PUBLISHED",
+        }),
+      );
+    }
+  });
 });
