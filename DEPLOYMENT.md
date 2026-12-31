@@ -93,7 +93,7 @@ npm run seed
   "crons": [
     {
       "path": "/api/cron/publish-scheduled",
-      "schedule": "*/5 * * * *"
+      "schedule": "0 0 * * *"
     }
   ]
 }
@@ -101,7 +101,7 @@ npm run seed
 
 - Vercel automatically sends `Authorization: Bearer <CRON_SECRET>` when invoking `/api/cron/publish-scheduled`.
 - Only articles with `status: "SCHEDULED"` and `reviewStatus: "APPROVED"` whose `scheduledAt <= now` are atomically transitioned to `PUBLISHED`.
-- **Vercel Plan Note:** A `*/5 * * * *` schedule requires **Vercel Pro**. On the **Vercel Hobby** plan, cron jobs are restricted to once per day (adjust `vercel.json` to `0 0 * * *` if deploying on Hobby).
+- **Vercel Plan Note:** The default `0 0 * * *` (daily at 00:00 UTC) schedule is compatible with the **Vercel Hobby** plan, which restricts cron jobs to once per day. Because the endpoint publishes all due approved articles (`scheduledAt <= now`), scheduled articles whose `scheduledAt` falls between runs are automatically published on the daily sweep. On **Vercel Pro**, you may optionally increase the frequency (e.g., `*/5 * * * *`).
 
 ## 11. First Deployment Procedure
 
@@ -147,7 +147,7 @@ Before promoting to Production, deploy a **Vercel Preview** using a separate sta
 - [ ] `APP_URL` set to canonical `https://` production domain and `ENABLE_DEMO_FALLBACK=false`
 - [ ] Production Cloudinary credentials configured (`CLOUDINARY_API_SECRET` server-side only)
 - [ ] Initial Production `SUPER_ADMIN` provisioned once via `npm run admin:create` against Production `MONGODB_URI`
-- [ ] Vercel Cron schedule (`vercel.json`) verified against target Vercel plan (Pro for `*/5 * * * *`)
+- [ ] Vercel Cron schedule (`vercel.json`) verified against target Vercel plan (`0 0 * * *` daily for Hobby; optionally `*/5 * * * *` on Pro)
 - [ ] Atlas Continuous Backups enabled and Vercel instant rollback target identified
 
 ---

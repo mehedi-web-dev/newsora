@@ -249,4 +249,23 @@ describe("Phase 6 Production Readiness", () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("configures vercel.json cron with a Vercel Hobby-compatible daily schedule", () => {
+    const vercelConfigPath = path.resolve(process.cwd(), "vercel.json");
+    const raw = fs.readFileSync(vercelConfigPath, "utf8");
+    const parsed = JSON.parse(raw) as {
+      crons?: Array<{ path: string; schedule: string }>;
+    };
+
+    const cron = parsed.crons?.find(
+      (entry) => entry.path === "/api/cron/publish-scheduled",
+    );
+    expect(cron).toBeDefined();
+    expect(cron?.schedule).toBe("0 0 * * *");
+
+    // Verify minute and hour fields are fixed numbers (once-per-day) and not sub-daily */N or *
+    const [minute, hour] = (cron?.schedule ?? "").split(/\s+/);
+    expect(/^\d+$/.test(minute)).toBe(true);
+    expect(/^\d+$/.test(hour)).toBe(true);
+  });
 });
