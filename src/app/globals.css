@@ -58,28 +58,42 @@ html[lang="bn"] h3 {
   outline-offset: 2px;
 }
 
-/* Subtle breaking news marquee for desktop */
+/* Breaking news marquee */
 @keyframes newsora-ticker {
   0% {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
   }
   100% {
-    transform: translateX(-50%);
+    transform: translate3d(-50%, 0, 0);
   }
 }
 
 .animate-newsora-ticker {
-  animation: newsora-ticker 42s linear infinite;
+  animation: newsora-ticker 36s linear infinite;
+  will-change: transform;
 }
 
-.animate-newsora-ticker:hover,
-.animate-newsora-ticker:focus-within {
+.newsora-marquee:hover .animate-newsora-ticker,
+.newsora-marquee:focus-within .animate-newsora-ticker {
   animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-newsora-ticker {
     animation: none;
+    width: 100%;
+    will-change: auto;
+  }
+
+  .newsora-marquee-track {
+    flex-wrap: wrap;
+    min-width: 0;
+    padding-right: 0;
+    row-gap: 0.25rem;
+  }
+
+  .newsora-marquee-clone {
+    display: none;
   }
 
   *,

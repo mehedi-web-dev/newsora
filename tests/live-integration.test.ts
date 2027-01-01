@@ -57,12 +57,14 @@ vi.mock("@/models/Author", () => ({
 import { GET as resolveTranslationGet } from "@/app/api/news/resolve-translation/route";
 import LocaleNotFound from "@/app/[locale]/not-found";
 import sitemap from "@/app/sitemap";
+import { BreakingNewsBar } from "@/components/layout/BreakingNewsBar";
 import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import { newsProvider, resolveContentSource } from "@/lib/data-access/news-provider";
 import { isNavItemActive } from "@/lib/navigation/active-nav";
 import { isDemoFallbackEnabled } from "@/lib/db/env";
 import {
   findPublicArticles,
+  findPublicBreakingArticles,
   findPublicCategoryWithArticles,
   findPublicTranslatedArticle,
   searchPublicArticles,
@@ -425,5 +427,66 @@ describe("Phase 7 Live Database Integration", () => {
         isNavItemActive(item, "/en/author/newsora-science-desk", "en"),
       ),
     ).toEqual([false, false, false]);
+  });
+
+  it("queries only published breaking articles and renders accessible bilingual BreakingNewsBar marquee", async () => {
+    mockNewsFind.mockReturnValueOnce(createFindChain([]));
+    const emptyBreaking = await findPublicBreakingArticles("bn");
+    expect(emptyBreaking).toEqual([]);
+    const breakingFilter = mockNewsFind.mock.calls[0][0];
+    expect(breakingFilter.status).toBe("PUBLISHED");
+    expect(breakingFilter.isBreaking).toBe(true);
+    expect(breakingFilter.availableLocales).toBe("bn");
+
+    // Empty items renders nothing (no empty gap)
+    expect(BreakingNewsBar({ locale: "en", items: [] })).toBeNull();
+
+    const sampleItems = [
+      {
+        id: "b1",
+        translationKey: "breaking-1",
+        slug: "breaking-story-one",
+        category: "national" as const,
+        title: "Breaking English Headline",
+        excerpt: "Summary",
+        content: ["Body"],
+        tags: [],
+        authorSlug: "desk",
+        author: "Desk",
+        authorRole: "Editor",
+        publishedAt: "Just now",
+        publishedIso: new Date().toISOString(),
+        readTime: "2 min",
+        image: "/images/news/national-grid.svg",
+        imageAlt: "Alt",
+        imageCaption: "Caption",
+        breaking: true,
+      },
+    ];
+
+    const enMarkup = renderToStaticMarkup(
+      BreakingNewsBar({ locale: "en", items: sampleItems }),
+    );
+    expect(enMarkup).toContain("BREAKING NEWS");
+    expect(enMarkup).toContain("/en/news/breaking-story-one");
+    expect(enMarkup).toContain("Breaking English Headline");
+    expect(enMarkup).toContain('aria-hidden="true"');
+    expect(enMarkup).toContain('tabindex="-1"');
+
+    const bnMarkup = renderToStaticMarkup(
+      BreakingNewsBar({
+        locale: "bn",
+        items: [
+          {
+            ...sampleItems[0],
+            slug: "bangla-breaking-story",
+            title: "জরুরি বাংলা শিরোনাম",
+          },
+        ],
+      }),
+    );
+    expect(bnMarkup).toContain("সর্বশেষ");
+    expect(bnMarkup).toContain("/bn/news/bangla-breaking-story");
+    expect(bnMarkup).toContain("জরুরি বাংলা শিরোনাম");
   });
 });

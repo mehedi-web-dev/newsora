@@ -174,7 +174,14 @@ export const newsProvider = {
   async getBreaking(locale: Locale): Promise<NewsArticle[]> {
     const source = resolveContentSource();
     if (source === "mongodb") {
-      return findPublicBreakingArticles(locale, shouldIncludeDemoInMongo());
+      try {
+        return await findPublicBreakingArticles(
+          locale,
+          shouldIncludeDemoInMongo(),
+        );
+      } catch {
+        return [];
+      }
     }
     if (source === "demo") {
       return getBreakingArticles(locale);
