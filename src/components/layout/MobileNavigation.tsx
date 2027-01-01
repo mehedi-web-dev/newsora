@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { CloseIcon, MenuIcon, SearchIcon } from "@/components/icons";
+import { useActiveCategory } from "@/components/layout/ActiveCategoryContext";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
+import { isNavItemActive } from "@/lib/navigation/active-nav";
 import type { Locale, NavigationItem } from "@/types/news";
 
 interface MobileNavigationProps {
@@ -29,6 +31,8 @@ export function MobileNavigation({
   closeMenuLabel,
 }: MobileNavigationProps) {
   const router = useRouter();
+  const pathname = usePathname() ?? "";
+  const { activeCategorySlug } = useActiveCategory();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -125,19 +129,30 @@ export function MobileNavigation({
           <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6">
             <nav aria-label="Mobile categories">
               <ul className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-                {navItems.map((item, idx) => (
-                  <li key={item.key}>
-                    <Link
-                      href={item.href}
-                      onClick={() => setMenuOpen(false)}
-                      className={`flex min-h-[44px] items-center border-b border-border px-2 text-sm font-semibold transition-colors ${
-                        idx === 0 ? "text-brand" : "text-ink hover:text-brand"
-                      }`}
-                    >
-                      {item.label}
-                    </Link>
-                  </li>
-                ))}
+                {navItems.map((item) => {
+                  const active = isNavItemActive(
+                    item,
+                    pathname,
+                    locale,
+                    activeCategorySlug,
+                  );
+                  return (
+                    <li key={item.key}>
+                      <Link
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => setMenuOpen(false)}
+                        className={`flex min-h-[44px] items-center border-b px-2 text-sm font-semibold transition-colors ${
+                          active
+                            ? "border-brand text-brand"
+                            : "border-border text-ink hover:text-brand"
+                        }`}
+                      >
+                        {item.label}
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             </nav>
 

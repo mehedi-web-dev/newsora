@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono, Newsreader, Noto_Sans_Bengali } from "next/font/google";
 import { notFound } from "next/navigation";
+import { ActiveCategoryProvider } from "@/components/layout/ActiveCategoryContext";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { newsProvider } from "@/lib/data-access/news-provider";
@@ -98,11 +99,13 @@ export default async function LocaleLayout({
           {locale === "bn" ? "মূল বিষয়বস্তুতে যান" : "Skip to main content"}
         </a>
 
-        <SiteHeader locale={locale} navItems={navItems} />
-        <main id="main-content" className="flex-1">
-          {children}
-        </main>
-        <SiteFooter locale={locale} navItems={navItems} />
+        <ActiveCategoryProvider>
+          <SiteHeader locale={locale} navItems={navItems} />
+          <main id="main-content" className="flex-1">
+            {children}
+          </main>
+          <SiteFooter locale={locale} navItems={navItems} />
+        </ActiveCategoryProvider>
       </body>
     </html>
   );

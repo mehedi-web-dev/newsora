@@ -10,6 +10,7 @@ import { ReadingProgressBar } from "@/components/article/ReadingProgressBar";
 import { ShareControls } from "@/components/article/ShareControls";
 import { TableOfContents } from "@/components/article/TableOfContents";
 import { ClockIcon } from "@/components/icons";
+import { ActiveCategorySync } from "@/components/layout/ActiveCategoryContext";
 import { Breadcrumb } from "@/components/layout/Breadcrumb";
 import { NewsCard } from "@/components/news/NewsCard";
 import { SectionHeading } from "@/components/news/SectionHeading";
@@ -162,6 +163,7 @@ export default async function NewsArticlePage({
 
   return (
     <>
+      <ActiveCategorySync slug={article.category} />
       <ReadingProgressBar />
       <script
         type="application/ld+json"
