@@ -110,6 +110,10 @@ export function canManageUsers(role: UserRole): boolean {
   return role === "SUPER_ADMIN" || role === "ADMIN";
 }
 
+export function canViewAnalytics(role: UserRole): boolean {
+  return role === "SUPER_ADMIN" || role === "ADMIN" || role === "EDITOR";
+}
+
 export function canAssignRole(actorRole: UserRole, targetRole: UserRole): boolean {
   if (actorRole === "SUPER_ADMIN") {
     return true;

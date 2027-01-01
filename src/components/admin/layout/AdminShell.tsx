@@ -11,6 +11,7 @@ import {
   canManageCategories,
   canManageUsers,
   canReviewOrPublishNews,
+  canViewAnalytics,
 } from "@/lib/permissions/rbac";
 import type { AuthUser } from "@/types/backend";
 
@@ -41,6 +42,11 @@ export function AdminShell({
       label: "Editorial Review",
       href: "/admin/review",
       visible: canReviewOrPublishNews(user.role),
+    },
+    {
+      label: "Analytics",
+      href: "/admin/analytics",
+      visible: canViewAnalytics(user.role),
     },
     { label: "Media Library", href: "/admin/media", visible: true },
     {

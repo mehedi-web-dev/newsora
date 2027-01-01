@@ -9,6 +9,7 @@ import { BackToTopButton } from "@/components/article/BackToTopButton";
 import { ReadingProgressBar } from "@/components/article/ReadingProgressBar";
 import { ShareControls } from "@/components/article/ShareControls";
 import { TableOfContents } from "@/components/article/TableOfContents";
+import { ArticleViewTracker } from "@/components/analytics/ArticleViewTracker";
 import { ClockIcon } from "@/components/icons";
 import { ActiveCategorySync } from "@/components/layout/ActiveCategoryContext";
 import { Breadcrumb } from "@/components/layout/Breadcrumb";
@@ -164,6 +165,7 @@ export default async function NewsArticlePage({
   return (
     <>
       <ActiveCategorySync slug={article.category} />
+      <ArticleViewTracker articleId={article.id} locale={locale} />
       <ReadingProgressBar />
       <script
         type="application/ld+json"

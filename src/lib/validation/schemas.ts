@@ -97,6 +97,20 @@ export const restoreRevisionSchema = z.object({
   reason: z.string().trim().max(300).optional(),
 });
 
+export const trackArticleViewSchema = z.object({
+  articleId: objectIdSchema,
+  locale: z.enum(["bn", "en"]),
+  referrer: z.string().trim().max(500).optional(),
+});
+
+export const analyticsQuerySchema = z.object({
+  range: z.enum(["7d", "30d", "90d", "custom"]).default("30d"),
+  from: z.string().trim().optional(),
+  to: z.string().trim().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+});
+
 export const newsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(12),
