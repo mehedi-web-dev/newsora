@@ -17,6 +17,11 @@ import { CategoryModel } from "@/models/Category";
 import { NewsModel, type INews } from "@/models/News";
 import { findNewsPaginated, type FindNewsParams } from "@/repositories/news.repository";
 import { recordAuditLog } from "@/services/audit.service";
+import {
+  createInitialRevision,
+  extractArticleSnapshot,
+  recordRevisionOnUpdate,
+} from "@/services/revision.service";
 import type { AuthUser, LocalizedField } from "@/types/backend";
 
 function computeAvailableLocales(
@@ -121,6 +126,12 @@ export async function createNewsArticle(
     ],
   });
 
+  await createInitialRevision(
+    String(created._id),
+    extractArticleSnapshot(created),
+    user,
+  );
+
   await recordAuditLog({
     actorId: user.id,
     actorRole: user.role,
@@ -157,6 +168,8 @@ export async function updateNewsArticle(
     );
   }
 
+  const beforeSnapshot = extractArticleSnapshot(article);
+
   // Whitelist editable fields; never allow mass assignment of status/createdBy
   const allowedFields = [
     "title",
@@ -186,6 +199,18 @@ export async function updateNewsArticle(
     article.content,
   );
   await article.save();
+
+  const afterSnapshot = extractArticleSnapshot(article);
+  await recordRevisionOnUpdate({
+    articleId: String(article._id),
+    beforeSnapshot,
+    afterSnapshot,
+    user,
+    reason:
+      typeof updates.revisionReason === "string"
+        ? updates.revisionReason
+        : undefined,
+  });
 
   await recordAuditLog({
     actorId: user.id,

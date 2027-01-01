@@ -11,6 +11,10 @@ import {
 } from "@/components/admin/ui/AdminPrimitives";
 import { useToast } from "@/components/admin/ui/ToastProvider";
 import { MediaPickerModal } from "./MediaPickerModal";
+import {
+  RevisionHistoryPanel,
+  type RestoredArticlePayload,
+} from "./RevisionHistoryPanel";
 import { TipTapEditor } from "./TipTapEditor";
 
 export interface EditorOptionItem {
@@ -105,6 +109,8 @@ export function NewsEditorForm({
   const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [revisionReason, setRevisionReason] = useState("");
+  const [revisionRefreshKey, setRevisionRefreshKey] = useState(0);
 
   useEffect(() => {
     function handleBeforeUnload(e: BeforeUnloadEvent) {
@@ -160,6 +166,9 @@ export function NewsEditorForm({
           ...(seoDescEn.trim() ? { en: seoDescEn.trim() } : {}),
         },
       },
+      ...(initialData?.id && revisionReason.trim()
+        ? { revisionReason: revisionReason.trim() }
+        : {}),
     };
 
     return payload;
@@ -199,6 +208,8 @@ export function NewsEditorForm({
       }
 
       setDirty(false);
+      setRevisionReason("");
+      setRevisionRefreshKey((k) => k + 1);
       pushToast("success", "Draft saved.");
       return String(data.data?.id ?? data.data?._id ?? initialData?.id);
     } catch {
@@ -603,6 +614,20 @@ export function NewsEditorForm({
                 <span>Breaking News Strip</span>
               </label>
             </div>
+
+            {initialData?.id && (
+              <div className="pt-2">
+                <label className="mb-1 block text-xs font-bold uppercase">
+                  Revision Note (optional)
+                </label>
+                <AdminInput
+                  value={revisionReason}
+                  onChange={(e) => setRevisionReason(e.target.value)}
+                  maxLength={300}
+                  placeholder="Why are you making this edit?"
+                />
+              </div>
+            )}
           </div>
 
           <div className="space-y-3 border border-border bg-bg p-5">
@@ -658,6 +683,37 @@ export function NewsEditorForm({
           setDirty(true);
         }}
       />
+
+      {initialData?.id && (
+        <RevisionHistoryPanel
+          articleId={initialData.id}
+          refreshKey={revisionRefreshKey}
+          onRestored={(restored: RestoredArticlePayload) => {
+            setTitleEn(restored.title?.en ?? "");
+            setTitleBn(restored.title?.bn ?? "");
+            setSlugEn(restored.slug?.en ?? "");
+            setSlugBn(restored.slug?.bn ?? "");
+            setExcerptEn(restored.excerpt?.en ?? "");
+            setExcerptBn(restored.excerpt?.bn ?? "");
+            setContentEn(restored.content?.en ?? "");
+            setContentBn(restored.content?.bn ?? "");
+            if (restored.featuredImage) setFeaturedImage(restored.featuredImage);
+            setCaptionEn(restored.imageCaption?.en ?? "");
+            setCaptionBn(restored.imageCaption?.bn ?? "");
+            if (restored.category) setCategory(String(restored.category));
+            if (restored.author) setAuthor(String(restored.author));
+            setTagsText((restored.tags ?? []).join(", "));
+            setIsFeatured(Boolean(restored.isFeatured));
+            setIsBreaking(Boolean(restored.isBreaking));
+            setSeoTitleEn(restored.seo?.metaTitle?.en ?? "");
+            setSeoTitleBn(restored.seo?.metaTitle?.bn ?? "");
+            setSeoDescEn(restored.seo?.metaDescription?.en ?? "");
+            setSeoDescBn(restored.seo?.metaDescription?.bn ?? "");
+            setDirty(false);
+            router.refresh();
+          }}
+        />
+      )}
     </form>
   );
 }

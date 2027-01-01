@@ -49,6 +49,20 @@ vi.mock("@/services/audit.service", () => ({
   recordAuditLog: mockRecordAuditLog,
 }));
 
+vi.mock("@/models/NewsRevision", () => ({
+  NewsRevisionModel: {
+    findOne: vi.fn().mockReturnValue({
+      sort: vi.fn().mockReturnValue({
+        select: vi.fn().mockReturnValue({
+          lean: vi.fn().mockResolvedValue(null),
+        }),
+      }),
+    }),
+    countDocuments: vi.fn().mockResolvedValue(0),
+    create: vi.fn().mockResolvedValue({}),
+  },
+}));
+
 vi.mock("@/models/Category", () => ({
   CategoryModel: {
     exists: mockCategoryExists,

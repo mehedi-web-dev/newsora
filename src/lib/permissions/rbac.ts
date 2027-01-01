@@ -36,6 +36,32 @@ export function canDeleteNews(role: UserRole): boolean {
   return role === "SUPER_ADMIN" || role === "ADMIN";
 }
 
+export function canViewRevisions(
+  user: AuthUser,
+  article: { createdBy: string },
+): boolean {
+  if (
+    user.role === "SUPER_ADMIN" ||
+    user.role === "ADMIN" ||
+    user.role === "EDITOR"
+  ) {
+    return true;
+  }
+
+  if (user.role === "JOURNALIST" || user.role === "CONTRIBUTOR") {
+    return article.createdBy === user.id;
+  }
+
+  return false;
+}
+
+export function canRestoreRevision(
+  user: AuthUser,
+  article: { createdBy: string; status: ArticleStatus },
+): boolean {
+  return canEditNews(user, article);
+}
+
 export function canSubmitNews(
   user: AuthUser,
   articleCreatedBy: string,

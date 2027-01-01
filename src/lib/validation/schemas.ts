@@ -84,7 +84,18 @@ export const createNewsSchema = z.object({
     .optional(),
 });
 
-export const updateNewsSchema = createNewsSchema.partial();
+export const updateNewsSchema = createNewsSchema.partial().extend({
+  revisionReason: z.string().trim().max(300).optional(),
+});
+
+export const revisionQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(10),
+});
+
+export const restoreRevisionSchema = z.object({
+  reason: z.string().trim().max(300).optional(),
+});
 
 export const newsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
