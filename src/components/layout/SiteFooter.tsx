@@ -1,15 +1,17 @@
 import Link from "next/link";
-import { categoryOrder, getNavigationItems } from "@/lib/i18n/config";
+import { getNavigationItems } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import type { Locale } from "@/types/news";
+import type { Locale, NavigationItem } from "@/types/news";
 
 interface SiteFooterProps {
   locale: Locale;
+  navItems?: NavigationItem[];
 }
 
-export function SiteFooter({ locale }: SiteFooterProps) {
+export function SiteFooter({ locale, navItems }: SiteFooterProps) {
   const dict = getDictionary(locale);
-  const navItems = getNavigationItems(locale);
+  const resolvedNavItems = navItems ?? getNavigationItems(locale);
+  const categoryItems = resolvedNavItems.filter((item) => item.key !== "home");
 
   return (
     <footer id="footer" className="border-t-4 border-brand bg-ink text-white">
@@ -57,13 +59,13 @@ export function SiteFooter({ locale }: SiteFooterProps) {
               {dict.footer.sectionsTitle}
             </h2>
             <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm">
-              {categoryOrder.map((category) => (
-                <li key={category}>
+              {categoryItems.map((category) => (
+                <li key={category.key}>
                   <Link
-                    href={`/${locale}/category/${category}`}
+                    href={category.href}
                     className="text-neutral-300 transition-colors hover:text-white"
                   >
-                    {dict.nav[category]}
+                    {category.label}
                   </Link>
                 </li>
               ))}
@@ -76,7 +78,7 @@ export function SiteFooter({ locale }: SiteFooterProps) {
               {dict.footer.aboutTitle}
             </h2>
             <ul className="mt-4 space-y-2.5 text-sm text-neutral-300">
-              {navItems.slice(0, 3).map((item) => (
+              {resolvedNavItems.slice(0, 3).map((item) => (
                 <li key={item.key}>
                   <Link href={item.href} className="transition-colors hover:text-white">
                     {item.label}

@@ -8,6 +8,8 @@ export function revalidatePublicContent(params?: {
   try {
     revalidatePath("/bn");
     revalidatePath("/en");
+    revalidatePath("/bn", "layout");
+    revalidatePath("/en", "layout");
     revalidatePath("/sitemap.xml");
 
     if (params?.slugs?.bn) revalidatePath(`/bn/news/${params.slugs.bn}`);

@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Newsreader, Noto_Sans_Bengali } from "next/font/goog
 import { notFound } from "next/navigation";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
+import { newsProvider } from "@/lib/data-access/news-provider";
 import { getAppUrl } from "@/lib/db/env";
 import { isValidLocale, locales } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -82,6 +83,8 @@ export default async function LocaleLayout({
     notFound();
   }
 
+  const navItems = await newsProvider.getNavigationItems(locale);
+
   return (
     <html
       lang={locale}
@@ -95,11 +98,11 @@ export default async function LocaleLayout({
           {locale === "bn" ? "মূল বিষয়বস্তুতে যান" : "Skip to main content"}
         </a>
 
-        <SiteHeader locale={locale} />
+        <SiteHeader locale={locale} navItems={navItems} />
         <main id="main-content" className="flex-1">
           {children}
         </main>
-        <SiteFooter locale={locale} />
+        <SiteFooter locale={locale} navItems={navItems} />
       </body>
     </html>
   );

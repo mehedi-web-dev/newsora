@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/auth/session";
+import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import { connectToDatabase } from "@/lib/db/mongoose";
 import { canManageCategories } from "@/lib/permissions/rbac";
 import { verifyCsrfOrigin } from "@/lib/security/csrf";
@@ -40,6 +41,10 @@ export async function POST(request: Request) {
       action: "CATEGORY_CREATE",
       resourceType: "CATEGORY",
       resourceId: String(created._id),
+    });
+
+    revalidatePublicContent({
+      categorySlugs: created.slug,
     });
 
     return NextResponse.json({ data: created.toJSON() }, { status: 201 });

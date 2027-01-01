@@ -37,10 +37,16 @@ export interface AuthorProfile {
 }
 
 export interface CategoryInfo {
-  slug: CategorySlug;
+  slug: CategorySlug | string;
+  localizedSlugs?: Record<Locale, string>;
   title: Record<Locale, string>;
   description: Record<Locale, string>;
   related: CategorySlug[];
+  relatedLinks?: Array<{
+    key: string;
+    label: string;
+    href: string;
+  }>;
 }
 
 export interface NewsArticle {
@@ -71,7 +77,7 @@ export interface NewsArticle {
 }
 
 export interface NavigationItem {
-  key: "home" | CategorySlug;
+  key: string;
   label: string;
   href: string;
 }

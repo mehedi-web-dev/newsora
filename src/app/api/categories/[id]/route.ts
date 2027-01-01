@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAuthenticatedUser } from "@/lib/auth/session";
+import { revalidatePublicContent } from "@/lib/cache/revalidate";
 import { connectToDatabase } from "@/lib/db/mongoose";
 import { canDeleteCategories, canManageCategories } from "@/lib/permissions/rbac";
 import { verifyCsrfOrigin } from "@/lib/security/csrf";
@@ -44,6 +45,10 @@ export async function PATCH(
       resourceId: validId,
     });
 
+    revalidatePublicContent({
+      categorySlugs: updated.slug,
+    });
+
     return NextResponse.json({ data: updated.toJSON() });
   } catch (error) {
     return handleApiError(error);
@@ -85,6 +90,10 @@ export async function DELETE(
       action: "CATEGORY_DELETE",
       resourceType: "CATEGORY",
       resourceId: validId,
+    });
+
+    revalidatePublicContent({
+      categorySlugs: deleted.slug,
     });
 
     return NextResponse.json({ deleted: true, id: validId });

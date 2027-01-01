@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -7,6 +8,7 @@ const {
   mockNewsFind,
   mockNewsFindOne,
   mockNewsCountDocuments,
+  mockCategoryFind,
   mockCategoryFindOne,
   mockAuthorFind,
   mockAuthorFindOne,
@@ -16,6 +18,7 @@ const {
   mockNewsFind: vi.fn(),
   mockNewsFindOne: vi.fn(),
   mockNewsCountDocuments: vi.fn(),
+  mockCategoryFind: vi.fn(),
   mockCategoryFindOne: vi.fn(),
   mockAuthorFind: vi.fn(),
   mockAuthorFindOne: vi.fn(),
@@ -39,6 +42,7 @@ vi.mock("@/models/News", () => ({
 
 vi.mock("@/models/Category", () => ({
   CategoryModel: {
+    find: mockCategoryFind,
     findOne: mockCategoryFindOne,
   },
 }));
@@ -51,12 +55,14 @@ vi.mock("@/models/Author", () => ({
 }));
 
 import { GET as resolveTranslationGet } from "@/app/api/news/resolve-translation/route";
+import LocaleNotFound from "@/app/[locale]/not-found";
 import sitemap from "@/app/sitemap";
 import { revalidatePublicContent } from "@/lib/cache/revalidate";
-import { resolveContentSource } from "@/lib/data-access/news-provider";
+import { newsProvider, resolveContentSource } from "@/lib/data-access/news-provider";
 import { isDemoFallbackEnabled } from "@/lib/db/env";
 import {
   findPublicArticles,
+  findPublicCategoryWithArticles,
   findPublicTranslatedArticle,
   searchPublicArticles,
 } from "@/repositories/public-news.repository";
@@ -237,12 +243,122 @@ describe("Phase 7 Live Database Integration", () => {
         },
       ]),
     );
+    mockCategoryFind.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        sort: vi.fn().mockReturnValue({
+          lean: vi.fn().mockResolvedValue([
+            {
+              _id: "cat-1",
+              name: { bn: "প্রযুক্তি", en: "Technology" },
+              slug: { bn: "projukti", en: "technology" },
+              sortOrder: 1,
+            },
+          ]),
+        }),
+      }),
+    });
 
     const entries = await sitemap();
     expect(entries.some((e) => e.url.endsWith("/bn/news/live-bn"))).toBe(true);
     expect(entries.some((e) => e.url.endsWith("/en/news/live-en"))).toBe(true);
+    expect(entries.some((e) => e.url.endsWith("/bn/category/projukti"))).toBe(true);
+    expect(entries.some((e) => e.url.endsWith("/en/category/technology"))).toBe(true);
 
     if (prevMongo !== undefined) process.env.MONGODB_URI = prevMongo;
     else delete process.env.MONGODB_URI;
+  });
+
+  it("loads active localized category navigation from MongoDB and handles DB errors gracefully", async () => {
+    const prevMongo = process.env.MONGODB_URI;
+    process.env.MONGODB_URI = "mongodb+srv://user:pass@cluster.example/newsora";
+
+    mockCategoryFind.mockReturnValueOnce({
+      select: vi.fn().mockReturnValue({
+        sort: vi.fn().mockReturnValue({
+          lean: vi.fn().mockResolvedValue([
+            {
+              _id: "cat-tech",
+              name: { bn: "প্রযুক্তি", en: "Technology" },
+              slug: { bn: "projukti", en: "technology" },
+              sortOrder: 1,
+            },
+            {
+              _id: "cat-sci",
+              name: { bn: "বিজ্ঞান", en: "Science" },
+              slug: { bn: "biggan", en: "science" },
+              sortOrder: 2,
+            },
+          ]),
+        }),
+      }),
+    });
+
+    const bnNav = await newsProvider.getNavigationItems("bn");
+    expect(mockCategoryFind).toHaveBeenCalledWith({ status: "ACTIVE" });
+    expect(bnNav).toEqual([
+      { key: "home", label: "প্রচ্ছদ", href: "/bn" },
+      { key: "technology", label: "প্রযুক্তি", href: "/bn/category/projukti" },
+      { key: "science", label: "বিজ্ঞান", href: "/bn/category/biggan" },
+    ]);
+
+    mockCategoryFind.mockReturnValueOnce({
+      select: vi.fn().mockReturnValue({
+        sort: vi.fn().mockReturnValue({
+          lean: vi.fn().mockRejectedValue(new Error("DB unavailable")),
+        }),
+      }),
+    });
+    const fallbackNav = await newsProvider.getNavigationItems("en");
+    expect(fallbackNav).toEqual([{ key: "home", label: "Home", href: "/en" }]);
+
+    if (prevMongo !== undefined) process.env.MONGODB_URI = prevMongo;
+    else delete process.env.MONGODB_URI;
+  });
+
+  it("handles empty active categories without 404 and returns undefined for missing/inactive categories", async () => {
+    const activeCatId = new mongoose.Types.ObjectId();
+    mockCategoryFindOne.mockReturnValueOnce({
+      lean: vi.fn().mockResolvedValue({
+        _id: activeCatId,
+        name: { bn: "পরিবেশ", en: "Environment" },
+        slug: { bn: "poribesh", en: "environment" },
+        description: { bn: "পরিবেশ সংবাদ", en: "Environment news" },
+      }),
+    });
+    mockNewsFind.mockReturnValueOnce(createFindChain([]));
+    mockNewsCountDocuments.mockResolvedValueOnce(0);
+    mockCategoryFind.mockReturnValueOnce({
+      select: vi.fn().mockReturnValue({
+        sort: vi.fn().mockReturnValue({
+          limit: vi.fn().mockReturnValue({
+            lean: vi.fn().mockResolvedValue([]),
+          }),
+        }),
+      }),
+    });
+
+    const emptyActive = await findPublicCategoryWithArticles("bn", "poribesh");
+    expect(emptyActive.category?.localizedSlugs).toEqual({
+      bn: "poribesh",
+      en: "environment",
+    });
+    expect(emptyActive.articles).toEqual([]);
+    expect(emptyActive.total).toBe(0);
+
+    mockCategoryFindOne.mockReturnValueOnce({
+      lean: vi.fn().mockResolvedValue(null),
+    });
+    const missing = await findPublicCategoryWithArticles("bn", "politics");
+    expect(missing.category).toBeUndefined();
+    expect(missing.articles).toEqual([]);
+  });
+
+  it("renders professional bilingual 404 content without Phase 1 preview wording", () => {
+    const rendered = renderToStaticMarkup(LocaleNotFound());
+    expect(rendered).not.toContain("Phase 1");
+    expect(rendered).toContain("Page Not Found");
+    expect(rendered).toContain("পাতাটি পাওয়া যায়নি");
+    expect(rendered).toContain("/bn");
+    expect(rendered).toContain("/en");
   });
 });

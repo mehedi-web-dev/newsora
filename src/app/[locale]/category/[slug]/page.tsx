@@ -8,18 +8,13 @@ import { SectionHeading } from "@/components/news/SectionHeading";
 import { TrendingNews } from "@/components/news/TrendingNews";
 import { newsProvider } from "@/lib/data-access/news-provider";
 import { getAppUrl } from "@/lib/db/env";
-import { categoryOrder, isValidLocale, locales } from "@/lib/i18n/config";
+import { isValidLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 
 export const revalidate = 60;
 
-export function generateStaticParams() {
-  return locales.flatMap((locale) =>
-    categoryOrder.map((slug) => ({
-      locale,
-      slug,
-    })),
-  );
+export async function generateStaticParams() {
+  return newsProvider.getActiveCategorySitemapEntries();
 }
 
 export async function generateMetadata({
@@ -40,15 +35,17 @@ export async function generateMetadata({
   const otherLocale = locale === "bn" ? "en" : "bn";
   const title = category.title[locale] || category.title.en || slug;
   const description = category.description[locale] || category.description.en || "";
+  const canonicalSlug = category.localizedSlugs?.[locale] || slug;
+  const otherSlug = category.localizedSlugs?.[otherLocale] || slug;
 
   return {
     title,
     description,
     alternates: {
-      canonical: `/${locale}/category/${slug}`,
+      canonical: `/${locale}/category/${canonicalSlug}`,
       languages: {
-        [locale]: `/${locale}/category/${slug}`,
-        [otherLocale]: `/${otherLocale}/category/${slug}`,
+        [locale]: `/${locale}/category/${canonicalSlug}`,
+        [otherLocale]: `/${otherLocale}/category/${otherSlug}`,
       },
     },
     openGraph: {
@@ -175,25 +172,39 @@ export default async function CategoryArchivePage({
             <div className="space-y-8 lg:col-span-4">
               <TrendingNews locale={locale} />
 
-              {category.related.length > 0 && (
+              {(category.relatedLinks?.length || category.related.length > 0) && (
                 <aside className="border border-border bg-surface p-5">
                   <h2 className="border-b border-border-strong pb-2 text-xs font-bold tracking-wider text-ink uppercase">
                     {dict.categoryPage.relatedCategories}
                   </h2>
                   <ul className="mt-3 space-y-2">
-                    {category.related.map((relSlug) => (
-                      <li key={relSlug}>
-                        <Link
-                          href={`/${locale}/category/${relSlug}`}
-                          className="flex items-center justify-between border-b border-border py-2 text-sm font-semibold text-ink transition-colors last:border-b-0 hover:text-brand"
-                        >
-                          <span>{dict.nav[relSlug]}</span>
-                          <span aria-hidden="true" className="text-brand">
-                            →
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
+                    {category.relatedLinks
+                      ? category.relatedLinks.map((rel) => (
+                          <li key={rel.key}>
+                            <Link
+                              href={rel.href}
+                              className="flex items-center justify-between border-b border-border py-2 text-sm font-semibold text-ink transition-colors last:border-b-0 hover:text-brand"
+                            >
+                              <span>{rel.label}</span>
+                              <span aria-hidden="true" className="text-brand">
+                                →
+                              </span>
+                            </Link>
+                          </li>
+                        ))
+                      : category.related.map((relSlug) => (
+                          <li key={relSlug}>
+                            <Link
+                              href={`/${locale}/category/${relSlug}`}
+                              className="flex items-center justify-between border-b border-border py-2 text-sm font-semibold text-ink transition-colors last:border-b-0 hover:text-brand"
+                            >
+                              <span>{dict.nav[relSlug]}</span>
+                              <span aria-hidden="true" className="text-brand">
+                                →
+                              </span>
+                            </Link>
+                          </li>
+                        ))}
                   </ul>
                 </aside>
               )}

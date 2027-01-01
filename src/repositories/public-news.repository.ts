@@ -270,6 +270,41 @@ export async function findPublicTranslatedArticle(
   return translated ? mapDocToNewsArticle(translated, targetLocale) : undefined;
 }
 
+export interface PublicActiveCategory {
+  id: string;
+  name: { bn?: string; en?: string };
+  slug: { bn?: string; en?: string };
+  sortOrder: number;
+}
+
+export async function findPublicActiveCategories(): Promise<PublicActiveCategory[]> {
+  await connectToDatabase();
+  const docs = await CategoryModel.find({ status: "ACTIVE" })
+    .select("name slug sortOrder")
+    .sort({ sortOrder: 1, createdAt: 1 })
+    .lean<
+      Array<{
+        _id: unknown;
+        name?: { bn?: string; en?: string };
+        slug?: { bn?: string; en?: string };
+        sortOrder?: number;
+      }>
+    >();
+
+  return docs.map((doc) => ({
+    id: String(doc._id),
+    name: {
+      bn: doc.name?.bn,
+      en: doc.name?.en,
+    },
+    slug: {
+      bn: doc.slug?.bn,
+      en: doc.slug?.en,
+    },
+    sortOrder: doc.sortOrder ?? 0,
+  }));
+}
+
 export async function findPublicCategoryWithArticles(
   locale: Locale,
   categorySlug: string,
@@ -296,7 +331,7 @@ export async function findPublicCategoryWithArticles(
     category: catDoc._id,
   };
 
-  const [docs, total] = await Promise.all([
+  const [docs, total, relatedDocs] = await Promise.all([
     NewsModel.find(filter)
       .select(
         "translationKey title slug excerpt content featuredImage imageCaption category author tags isFeatured isBreaking publishedAt updatedAt",
@@ -307,11 +342,41 @@ export async function findPublicCategoryWithArticles(
       .limit(24)
       .lean<RawPublishedDoc[]>(),
     NewsModel.countDocuments(filter),
+    CategoryModel.find({ status: "ACTIVE", _id: { $ne: String(catDoc._id) } })
+      .select("name slug sortOrder")
+      .sort({ sortOrder: 1, createdAt: 1 })
+      .limit(4)
+      .lean<
+        Array<{
+          _id: unknown;
+          name?: { bn?: string; en?: string };
+          slug?: { bn?: string; en?: string };
+        }>
+      >(),
   ]);
+
+  const bnSlug = catDoc.slug?.bn || catDoc.slug?.en || normalizedSlug;
+  const enSlug = catDoc.slug?.en || catDoc.slug?.bn || normalizedSlug;
+  const relatedLinks = relatedDocs
+    .map((rel) => {
+      const relSlug = locale === "bn" ? rel.slug?.bn || rel.slug?.en : rel.slug?.en || rel.slug?.bn;
+      const relLabel = locale === "bn" ? rel.name?.bn || rel.name?.en : rel.name?.en || rel.name?.bn;
+      if (!relSlug || !relLabel) return null;
+      return {
+        key: rel.slug?.en || rel.slug?.bn || String(rel._id),
+        label: relLabel,
+        href: `/${locale}/category/${relSlug}`,
+      };
+    })
+    .filter((item): item is { key: string; label: string; href: string } => Boolean(item));
 
   return {
     category: {
-      slug: (catDoc.slug?.en || catDoc.slug?.bn || normalizedSlug) as CategorySlug,
+      slug: (locale === "bn" ? bnSlug : enSlug) as CategorySlug,
+      localizedSlugs: {
+        bn: bnSlug,
+        en: enSlug,
+      },
       title: {
         en: catDoc.name?.en || "",
         bn: catDoc.name?.bn || "",
@@ -321,6 +386,7 @@ export async function findPublicCategoryWithArticles(
         bn: catDoc.description?.bn || "",
       },
       related: [],
+      relatedLinks,
     },
     articles: docs.map((d) => mapDocToNewsArticle(d, locale)),
     total,

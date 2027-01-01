@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { getNavigationItems } from "@/lib/i18n/config";
-import type { Locale } from "@/types/news";
+import type { Locale, NavigationItem } from "@/types/news";
 
 interface MainNavigationProps {
   locale: Locale;
+  navItems?: NavigationItem[];
 }
 
-export function MainNavigation({ locale }: MainNavigationProps) {
-  const navItems = getNavigationItems(locale);
+export function MainNavigation({ locale, navItems }: MainNavigationProps) {
+  const resolvedNavItems = navItems ?? getNavigationItems(locale);
 
   return (
     <nav
@@ -16,7 +17,7 @@ export function MainNavigation({ locale }: MainNavigationProps) {
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <ul className="flex items-center gap-1 overflow-x-auto">
-          {navItems.map((item, index) => (
+          {resolvedNavItems.map((item, index) => (
             <li key={item.key}>
               <Link
                 href={item.href}

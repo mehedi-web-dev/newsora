@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { newsProvider } from "@/lib/data-access/news-provider";
-import { getNavigationItems } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
-import type { Locale } from "@/types/news";
+import type { Locale, NavigationItem } from "@/types/news";
 import { BreakingNewsBar } from "./BreakingNewsBar";
 import { MainNavigation } from "./MainNavigation";
 import { MobileNavigation } from "./MobileNavigation";
@@ -10,12 +9,15 @@ import { UtilityBar } from "./UtilityBar";
 
 interface SiteHeaderProps {
   locale: Locale;
+  navItems?: NavigationItem[];
 }
 
-export async function SiteHeader({ locale }: SiteHeaderProps) {
+export async function SiteHeader({ locale, navItems }: SiteHeaderProps) {
   const dict = getDictionary(locale);
-  const navItems = getNavigationItems(locale);
-  const breakingItems = await newsProvider.getBreaking(locale);
+  const [resolvedNavItems, breakingItems] = await Promise.all([
+    navItems ? Promise.resolve(navItems) : newsProvider.getNavigationItems(locale),
+    newsProvider.getBreaking(locale),
+  ]);
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-bg">
@@ -39,7 +41,7 @@ export async function SiteHeader({ locale }: SiteHeaderProps) {
 
         <MobileNavigation
           locale={locale}
-          navItems={navItems}
+          navItems={resolvedNavItems}
           switchToLabel={dict.utility.switchToLabel}
           switchToLocale={dict.utility.switchToLocale}
           searchLabel={dict.utility.searchLabel}
@@ -49,7 +51,7 @@ export async function SiteHeader({ locale }: SiteHeaderProps) {
         />
       </div>
 
-      <MainNavigation locale={locale} />
+      <MainNavigation locale={locale} navItems={resolvedNavItems} />
       <BreakingNewsBar locale={locale} items={breakingItems} />
     </header>
   );

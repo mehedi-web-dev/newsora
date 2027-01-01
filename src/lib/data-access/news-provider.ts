@@ -15,7 +15,14 @@ import {
 } from "@/data/news";
 import { getServerEnv, isDemoFallbackEnabled } from "@/lib/db/env";
 import {
+  categoryOrder,
+  getNavigationItems as getDemoNavigationItems,
+  locales,
+} from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import {
   findAllPublishedSitemapEntries,
+  findPublicActiveCategories,
   findPublicArticleBySlug,
   findPublicArticles,
   findPublicAuthorWithArticles,
@@ -24,11 +31,13 @@ import {
   findPublicFeaturedArticles,
   findPublicTranslatedArticle,
   searchPublicArticles,
+  type PublicActiveCategory,
 } from "@/repositories/public-news.repository";
 import type {
   AuthorProfile,
   CategoryInfo,
   Locale,
+  NavigationItem,
   NewsArticle,
 } from "@/types/news";
 
@@ -44,6 +53,35 @@ export function resolveContentSource(): ContentSource {
 
 function shouldIncludeDemoInMongo(): boolean {
   return process.env.ENABLE_DEMO_FALLBACK === "true";
+}
+
+export function buildNavigationFromCategories(
+  locale: Locale,
+  categories: PublicActiveCategory[],
+): NavigationItem[] {
+  const dict = getDictionary(locale);
+  const homeItem: NavigationItem = {
+    key: "home",
+    label: dict.nav.home,
+    href: `/${locale}`,
+  };
+
+  const categoryItems: NavigationItem[] = categories
+    .map((cat) => {
+      const slug =
+        locale === "bn" ? cat.slug.bn || cat.slug.en : cat.slug.en || cat.slug.bn;
+      const label =
+        locale === "bn" ? cat.name.bn || cat.name.en : cat.name.en || cat.name.bn;
+      if (!slug || !label) return null;
+      return {
+        key: cat.slug.en || cat.slug.bn || cat.id,
+        label,
+        href: `/${locale}/category/${slug}`,
+      };
+    })
+    .filter((item): item is NavigationItem => Boolean(item));
+
+  return [homeItem, ...categoryItems];
 }
 
 export const newsProvider = {
@@ -154,15 +192,11 @@ export const newsProvider = {
   }> {
     const source = resolveContentSource();
     if (source === "mongodb") {
-      const dbResult = await findPublicCategoryWithArticles(
+      return findPublicCategoryWithArticles(
         locale,
         categorySlug,
         shouldIncludeDemoInMongo(),
       );
-      if (dbResult.category && isValidCategory(dbResult.category.slug)) {
-        dbResult.category.related = getCategoryInfo(dbResult.category.slug).related;
-      }
-      return dbResult;
     }
     if (source === "demo" && isValidCategory(categorySlug)) {
       const articles = getArticlesByCategory(locale, categorySlug);
@@ -286,6 +320,56 @@ export const newsProvider = {
           slug: a.slug,
           lastModified: new Date(a.publishedIso || now),
         })),
+      );
+    }
+    return [];
+  },
+
+  async getNavigationItems(locale: Locale): Promise<NavigationItem[]> {
+    const source = resolveContentSource();
+    if (source === "mongodb") {
+      try {
+        const categories = await findPublicActiveCategories();
+        return buildNavigationFromCategories(locale, categories);
+      } catch {
+        const dict = getDictionary(locale);
+        return [{ key: "home", label: dict.nav.home, href: `/${locale}` }];
+      }
+    }
+    if (source === "demo") {
+      return getDemoNavigationItems(locale);
+    }
+    const dict = getDictionary(locale);
+    return [{ key: "home", label: dict.nav.home, href: `/${locale}` }];
+  },
+
+  async getActiveCategorySitemapEntries(): Promise<
+    Array<{ locale: Locale; slug: string }>
+  > {
+    const source = resolveContentSource();
+    if (source === "mongodb") {
+      try {
+        const categories = await findPublicActiveCategories();
+        return locales.flatMap((locale) =>
+          categories
+            .map((cat) => {
+              const slug =
+                locale === "bn"
+                  ? cat.slug.bn || cat.slug.en
+                  : cat.slug.en || cat.slug.bn;
+              return slug ? { locale, slug } : null;
+            })
+            .filter((entry): entry is { locale: Locale; slug: string } =>
+              Boolean(entry),
+            ),
+        );
+      } catch {
+        return [];
+      }
+    }
+    if (source === "demo") {
+      return locales.flatMap((locale) =>
+        categoryOrder.map((slug) => ({ locale, slug })),
       );
     }
     return [];

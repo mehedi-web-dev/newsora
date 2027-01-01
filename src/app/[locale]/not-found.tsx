@@ -7,12 +7,15 @@ export default function LocaleNotFound() {
         404
       </span>
       <h1 className="mt-4 font-serif text-3xl font-bold text-ink">
-        Page Not Found · প্রতিবেদনটি পাওয়া যায়নি
+        Page Not Found · পাতাটি পাওয়া যায়নি
       </h1>
       <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
-        The requested story or edition page could not be found in this Phase 1 preview.
+        The requested article, category, or edition page could not be found or is no longer available.
       </p>
-      <div className="mt-6 flex items-center gap-3">
+      <p className="mt-2 text-sm leading-relaxed text-ink-secondary">
+        অনুরোধকৃত সংবাদ, বিভাগ বা সংস্করণের পাতাটি খুঁজে পাওয়া যায়নি অথবা এটি বর্তমানে প্রদর্শিত হচ্ছে না।
+      </p>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
         <Link
           href="/bn"
           className="bg-brand px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-brand-dark"
