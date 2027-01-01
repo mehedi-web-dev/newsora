@@ -430,42 +430,46 @@ describe("Phase 7 Live Database Integration", () => {
   });
 
   it("queries only published breaking articles and renders accessible bilingual BreakingNewsBar marquee", async () => {
-    mockNewsFind.mockReturnValueOnce(createFindChain([]));
-    const emptyBreaking = await findPublicBreakingArticles("bn");
-    expect(emptyBreaking).toEqual([]);
-    const breakingFilter = mockNewsFind.mock.calls[0][0];
-    expect(breakingFilter.status).toBe("PUBLISHED");
-    expect(breakingFilter.isBreaking).toBe(true);
-    expect(breakingFilter.availableLocales).toBe("bn");
+    // 1. No breaking articles (bn & en): filter strictly requires PUBLISHED + isBreaking + non-demo
+    for (const loc of ["bn", "en"] as const) {
+      mockNewsFind.mockReturnValueOnce(createFindChain([]));
+      const emptyBreaking = await findPublicBreakingArticles(loc);
+      expect(emptyBreaking).toEqual([]);
+      const breakingFilter = mockNewsFind.mock.calls.at(-1)?.[0];
+      expect(breakingFilter.status).toBe("PUBLISHED");
+      expect(breakingFilter.isBreaking).toBe(true);
+      expect(breakingFilter.availableLocales).toBe(loc);
+      expect(breakingFilter.isDemo).toEqual({ $ne: true });
+      // Draft / Scheduled breaking articles cannot match status: "PUBLISHED"
+      expect(breakingFilter.status).not.toBe("DRAFT");
+      expect(breakingFilter.status).not.toBe("SCHEDULED");
+      expect(BreakingNewsBar({ locale: loc, items: [] })).toBeNull();
+    }
 
-    // Empty items renders nothing (no empty gap)
-    expect(BreakingNewsBar({ locale: "en", items: [] })).toBeNull();
+    const baseItem = {
+      id: "b1",
+      translationKey: "breaking-1",
+      slug: "breaking-story-one",
+      category: "national" as const,
+      title: "Breaking English Headline",
+      excerpt: "Summary",
+      content: ["Body"],
+      tags: [],
+      authorSlug: "desk",
+      author: "Desk",
+      authorRole: "Editor",
+      publishedAt: "Just now",
+      publishedIso: new Date().toISOString(),
+      readTime: "2 min",
+      image: "/images/news/national-grid.svg",
+      imageAlt: "Alt",
+      imageCaption: "Caption",
+      breaking: true,
+    };
 
-    const sampleItems = [
-      {
-        id: "b1",
-        translationKey: "breaking-1",
-        slug: "breaking-story-one",
-        category: "national" as const,
-        title: "Breaking English Headline",
-        excerpt: "Summary",
-        content: ["Body"],
-        tags: [],
-        authorSlug: "desk",
-        author: "Desk",
-        authorRole: "Editor",
-        publishedAt: "Just now",
-        publishedIso: new Date().toISOString(),
-        readTime: "2 min",
-        image: "/images/news/national-grid.svg",
-        imageAlt: "Alt",
-        imageCaption: "Caption",
-        breaking: true,
-      },
-    ];
-
+    // 2. One published breaking article (en & bn)
     const enMarkup = renderToStaticMarkup(
-      BreakingNewsBar({ locale: "en", items: sampleItems }),
+      BreakingNewsBar({ locale: "en", items: [baseItem] }),
     );
     expect(enMarkup).toContain("BREAKING NEWS");
     expect(enMarkup).toContain("/en/news/breaking-story-one");
@@ -478,7 +482,7 @@ describe("Phase 7 Live Database Integration", () => {
         locale: "bn",
         items: [
           {
-            ...sampleItems[0],
+            ...baseItem,
             slug: "bangla-breaking-story",
             title: "জরুরি বাংলা শিরোনাম",
           },
@@ -488,5 +492,46 @@ describe("Phase 7 Live Database Integration", () => {
     expect(bnMarkup).toContain("সর্বশেষ");
     expect(bnMarkup).toContain("/bn/news/bangla-breaking-story");
     expect(bnMarkup).toContain("জরুরি বাংলা শিরোনাম");
+
+    // 3. Multiple published breaking articles (en & bn)
+    const multiEnMarkup = renderToStaticMarkup(
+      BreakingNewsBar({
+        locale: "en",
+        items: [
+          baseItem,
+          {
+            ...baseItem,
+            id: "b2",
+            slug: "breaking-story-two",
+            title: "Second Breaking Story",
+          },
+        ],
+      }),
+    );
+    expect(multiEnMarkup).toContain("Breaking English Headline");
+    expect(multiEnMarkup).toContain("Second Breaking Story");
+    expect(multiEnMarkup).toContain("/en/news/breaking-story-two");
+
+    const multiBnMarkup = renderToStaticMarkup(
+      BreakingNewsBar({
+        locale: "bn",
+        items: [
+          {
+            ...baseItem,
+            slug: "bangla-breaking-one",
+            title: "প্রথম ব্রেকিং সংবাদ",
+          },
+          {
+            ...baseItem,
+            id: "b2",
+            slug: "bangla-breaking-two",
+            title: "দ্বিতীয় ব্রেকিং সংবাদ",
+          },
+        ],
+      }),
+    );
+    expect(multiBnMarkup).toContain("প্রথম ব্রেকিং সংবাদ");
+    expect(multiBnMarkup).toContain("দ্বিতীয় ব্রেকিং সংবাদ");
+    expect(multiBnMarkup).toContain("/bn/news/bangla-breaking-two");
   });
 });
