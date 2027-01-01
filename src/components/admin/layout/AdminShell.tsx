@@ -43,6 +43,7 @@ export function AdminShell({
       href: "/admin/review",
       visible: canReviewOrPublishNews(user.role),
     },
+    { label: "Calendar", href: "/admin/calendar", visible: true },
     {
       label: "Analytics",
       href: "/admin/analytics",

@@ -147,7 +147,7 @@ const allowedTransitions: Record<WorkflowAction, readonly ArticleStatus[]> = {
   submit: ["DRAFT", "REJECTED"],
   approve: ["PENDING_REVIEW"],
   reject: ["PENDING_REVIEW"],
-  schedule: ["APPROVED"],
+  schedule: ["APPROVED", "SCHEDULED"],
   publish: ["APPROVED", "SCHEDULED"],
   archive: ["DRAFT", "APPROVED", "PUBLISHED", "REJECTED", "SCHEDULED"],
 };

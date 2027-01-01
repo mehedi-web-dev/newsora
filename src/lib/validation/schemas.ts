@@ -111,6 +111,24 @@ export const analyticsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(50).default(10),
 });
 
+export const CALENDAR_STATUSES = [
+  "DRAFT",
+  "PENDING_REVIEW",
+  "APPROVED",
+  "SCHEDULED",
+  "PUBLISHED",
+] as const;
+
+export const calendarQuerySchema = z.object({
+  from: z.string().trim(),
+  to: z.string().trim(),
+  status: z.enum(CALENDAR_STATUSES).optional(),
+  author: objectIdSchema.optional(),
+  category: objectIdSchema.optional(),
+  locale: z.enum(["bn", "en"]).optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(150),
+});
+
 export const newsQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(12),

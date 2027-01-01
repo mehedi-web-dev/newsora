@@ -303,6 +303,13 @@ export async function transitionNewsWorkflow(
       article.rejectionReason = note;
       break;
     case "schedule": {
+      if (article.reviewStatus !== "APPROVED") {
+        throw new AppError(
+          409,
+          "APPROVAL_REQUIRED",
+          "Only approved articles may be scheduled.",
+        );
+      }
       if (!scheduledAtIso) {
         throw new AppError(400, "MISSING_SCHEDULE_DATE", "scheduledAt is required.");
       }
